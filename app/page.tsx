@@ -7,6 +7,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { MobilePad } from "./mobile-pad";
+import { CombatButton } from "./combat-button";
+import "./mobile-combat.css";
 import { FelipeSprite, FelipeOwl } from "./felipe-sprite";
 import { CyborgSprite } from "./cyborg-sprite";
 import { CyborgSpecial, CyborgAtmosphere } from "./cyborg-effects";
@@ -101,6 +104,7 @@ import { ATTACK_KEYS, InputBuffer, CombatClock, attackConnects, recoveryDuration
 
 type Phase =
   | "intro"
+  | "device-select"
   | "mode-select"
   | "story-intro"
   | "story-tier-select"
@@ -123,6 +127,7 @@ type Phase =
   | "lost"
   | "draw";
 type GameMode = "versus" | "story";
+type DeviceMode = "mobile" | "desktop";
 type StorySceneKind = "intro" | "outro";
 type FighterId =
   | "felipe-cyborg"
@@ -174,6 +179,14 @@ type MoveName =
   | "ideias"
   | "especial"
   | "transcender";
+
+const TOUCH_MOVE_LABELS: Record<MoveName, string> = {
+  dialetica: "Soco",
+  caverna: "Chute",
+  ideias: "Combo",
+  especial: "Especial",
+  transcender: "Supremo",
+};
 
 const articulatedWalkDuration = (fighter: FighterId) =>
   (fighter === "felipe" || fighter === "felipe-cyborg" || fighter === "sidarta" || fighter === "confucius") ? FELIPE_WALK_DURATION :
@@ -3407,6 +3420,8 @@ const FIGHTER_ORDER: FighterId[] = [
 ];
 
 const FIGHTER_GRID_COLUMNS = 7;
+const MOBILE_ROSTER_PAGE_SIZE = FIGHTER_GRID_COLUMNS * 2;
+const mobileRosterPageFor = (fighter: FighterId) => Math.floor(FIGHTER_ORDER.indexOf(fighter) / MOBILE_ROSTER_PAGE_SIZE);
 
 const nextFighterInGrid = (
   current: FighterId,
@@ -6562,6 +6577,24 @@ const readQuizRecoveryIndex = () => {
 type FaithFlight={origin:number;landing:number;started:number;token:number};
 export default function Home() {
   const [phase, setPhase] = useState<Phase>("intro");
+  const [showRotateHint, setShowRotateHint] = useState(false);
+  const [deviceMode, setDeviceMode] = useState<DeviceMode | null>(null);
+  const [recommendedDevice, setRecommendedDevice] = useState<DeviceMode>("desktop");
+  const isMobileLayout = (deviceMode ?? recommendedDevice) === "mobile";
+  const desktopBout = !isMobileLayout && ["playing", "finishing", "round-won", "round-lost", "draw", "won", "lost"].includes(phase);
+  const pausedRef = useRef(false);
+  const [paused, setPaused] = useState(false);
+  const [shifted, setShifted] = useState(false);
+  const shiftRef = useRef(false);
+  const gameShell = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(pointer: coarse), (hover: none) and (max-width: 1024px)");
+    const update = () => setRecommendedDevice(media.matches ? "mobile" : "desktop");
+    update();
+    media.addEventListener?.("change", update);
+    return () => media.removeEventListener?.("change", update);
+  }, []);
   const [gameMode, setGameMode] = useState<GameMode>("versus");
   const [storyIndex, setStoryIndex] = useState(0);
   const [storyCampaign, setStoryCampaign] = useState<"disciple" | "doctor" | "grand">("disciple");
@@ -6635,7 +6668,8 @@ export default function Home() {
   const musicTrack = soundtrackForPhase(phase, gameMode, selectedFighter, selectedOpponent, storySceneKind, endingAudioStage, storyCampaign);
   // The finishing animation is still part of the fight, not the result screen.
   const musicScreen = phase === "finishing" ? "playing"
-    : phase === "grand-complete" ? "grand-epilogue" : phase;
+    : phase === "grand-complete" ? "grand-epilogue"
+    : phase === "device-select" || phase === "mode-select" ? "intro" : phase;
 
   useEffect(() => {
     const saved = readAudioSettings({ getItem: (key: string) => window.localStorage.getItem(key) });
@@ -6697,6 +6731,14 @@ export default function Home() {
   const combatClock = useRef(new CombatClock());
   const inputBuffer = useRef(new InputBuffer());
   const keysPressed = useRef<Record<string, boolean>>({});
+  const heldTouchKeys = useRef(new Map<number, "a" | "d" | "s">());
+  const isCombatKeyHeld = useCallback((key: "a" | "d" | "s") => {
+    if (keysPressed.current[key]) return true;
+    for (const heldKey of heldTouchKeys.current.values()) {
+      if (heldKey === key) return true;
+    }
+    return false;
+  }, []);
   const jumpRequested = useRef(false);
   const attackSequence = useRef({ player: 0, enemy: 0 });
   const [hitstop, setHitstop] = useState(false);
@@ -7009,6 +7051,10 @@ export default function Home() {
   }, []);
 
   const resetGame = useCallback((preserveRoundMeter = false) => {
+    pausedRef.current = false;
+    setPaused(false);
+    shiftRef.current = false;
+    setShifted(false);
     const carriedPlayer=preserveRoundMeter && selectedFighter === "beauvoir" ? Math.floor(gameRef.current.logos*.5) : 0;
     const carriedEnemy=preserveRoundMeter && selectedOpponent === "beauvoir" ? Math.floor(gameRef.current.enemyLogos*.5) : 0;
     setBeauvoirImpact(null);setFreireImpact(null);setFanonImpact(null);setFanonQuake(false);
@@ -7036,6 +7082,7 @@ export default function Home() {
     disorientedUntil.current={player:0,enemy:0};
     inputBuffer.current.clear();
     keysPressed.current = {};
+    heldTouchKeys.current.clear();
     jumpRequested.current = false;
     attackSequence.current.player++;
     attackSequence.current.enemy++;
@@ -7107,10 +7154,14 @@ export default function Home() {
   const confirmSelection = useCallback(
     async (fighter: FighterId) => {
       if (selectionStep === "player") {
+        const pageStart = mobileRosterPageFor(fighter) * MOBILE_ROSTER_PAGE_SIZE;
+        const availableFighters = isMobileLayout
+          ? FIGHTER_ORDER.slice(pageStart, pageStart + MOBILE_ROSTER_PAGE_SIZE)
+          : FIGHTER_ORDER;
         setSelectedFighter(fighter);
         setSelectionStep("opponent");
         setPreviewFighter(
-          FIGHTER_ORDER.find((candidate) => candidate !== fighter) ??
+          availableFighters.find((candidate) => candidate !== fighter) ??
             FIGHTER_ORDER[0],
         );
         playTone(261.6, 0.09, "triangle");
@@ -7129,7 +7180,7 @@ export default function Home() {
       await preloadFightAssets(selectedFighter, fighter, setLoadingProgress);
       openDialogue();
     },
-    [openDialogue, playTone, selectedFighter, selectionStep],
+    [isMobileLayout, openDialogue, playTone, selectedFighter, selectionStep],
   );
 
   const undoPlayerSelection = useCallback(() => {
@@ -7161,6 +7212,46 @@ export default function Home() {
     setFinisher(null);
     setPhase("mode-select");
   }, []);
+
+  const openDeviceMenu = useCallback(() => setPhase("device-select"), []);
+
+  useEffect(() => {
+    if (!showRotateHint) return;
+    const dismissIfLandscape = () => {
+      if (window.innerWidth > window.innerHeight) setShowRotateHint(false);
+    };
+    window.addEventListener("resize", dismissIfLandscape);
+    dismissIfLandscape();
+    return () => window.removeEventListener("resize", dismissIfLandscape);
+  }, [showRotateHint]);
+
+  const chooseDevice = (mode: DeviceMode) => {
+    setShowRotateHint(mode === "mobile" && window.innerHeight > window.innerWidth);
+    setDeviceMode(mode);
+    openModeMenu();
+    if (!document.fullscreenElement) {
+      void gameShell.current?.requestFullscreen?.().catch(() => {
+        // The game also fills the visible viewport when native fullscreen is unavailable.
+      });
+    }
+  };
+
+  const rosterPage = mobileRosterPageFor(previewFighter);
+  const rosterPageCount = Math.ceil(FIGHTER_ORDER.length / MOBILE_ROSTER_PAGE_SIZE);
+  const rosterFighters = isMobileLayout
+    ? FIGHTER_ORDER.slice(rosterPage * MOBILE_ROSTER_PAGE_SIZE, (rosterPage + 1) * MOBILE_ROSTER_PAGE_SIZE)
+    : FIGHTER_ORDER;
+  const changeRosterPage = (direction: -1 | 1) => {
+    const first = (rosterPage + direction) * MOBILE_ROSTER_PAGE_SIZE;
+    if (first < 0 || first >= FIGHTER_ORDER.length) return;
+    const fighter = FIGHTER_ORDER.slice(first, first + MOBILE_ROSTER_PAGE_SIZE).find(
+      (candidate) => selectionStep === "player" || candidate !== selectedFighter,
+    );
+    if (fighter) {
+      rosterInput.current = "pointer";
+      setPreviewFighter(fighter);
+    }
+  };
 
   const openStoryIntro = useCallback(() => {
     setStoryCampaign("disciple");
@@ -8122,12 +8213,39 @@ export default function Home() {
     setPlayerAction("guard");
     playTone(246.9, 0.06, "triangle");
     combatClock.current.schedule(() => {
-      if (actionSequence.current.player !== guardToken || keysPressed.current.s) return;
+      if (actionSequence.current.player !== guardToken || isCombatKeyHeld("s")) return;
       guardRef.current = false;
       setPlayerGuarding(false);
       setPlayerAction((current) => (current === "guard" ? "idle" : current));
     }, 680);
-  }, [playTone]);
+  }, [isCombatKeyHeld, playTone]);
+
+  const releaseCombatKey = useCallback((key: string) => {
+    if ((key === "a" || key === "d") &&
+      (selectedFighter === "kierkegaard" || selectedFighter === "felipe-cyborg" || selectedFighter === "sidarta" || selectedFighter === "confucius") &&
+      !isCombatKeyHeld("a") && !isCombatKeyHeld("d")) {
+      setPlayerAction(action => action === "advance" || action === "retreat" ? "idle" : action);
+    }
+    if (key === "s" && !isCombatKeyHeld("s")) {
+      guardRef.current = false;
+      setPlayerGuarding(false);
+      setPlayerAction(action => action === "guard" ? "idle" : action);
+    }
+  }, [isCombatKeyHeld, selectedFighter]);
+
+  const pressTouchKey = (key: "a" | "d" | "s", event: { pointerId: number }) => {
+    if (pausedRef.current || gameRef.current.phase !== "playing") return;
+    heldTouchKeys.current.set(event.pointerId, key);
+    if (key === "s") guard();
+    else if (!isCombatKeyHeld(key === "a" ? "d" : "a")) movePlayer(key === "a" ? -1 : 1, 0.6);
+  };
+
+  const releaseTouchKey = (event: { pointerId: number }) => {
+    const key = heldTouchKeys.current.get(event.pointerId);
+    if (!key) return;
+    heldTouchKeys.current.delete(event.pointerId);
+    releaseCombatKey(key);
+  };
 
   useEffect(() => {
     const urls = storyImagePreloadUrls({
@@ -8147,7 +8265,7 @@ export default function Home() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat) return;
+      if (event.repeat || pausedRef.current) return;
       const key = event.key.toLowerCase();
       if (phase === "story-quiz") return;
       if (phase === "story-intro" || phase === "story-recap") {
@@ -8163,7 +8281,7 @@ export default function Home() {
       }
       if (phase === "intro" && (key === " " || key === "enter")) {
         event.preventDefault();
-        openModeMenu();
+        openDeviceMenu();
         return;
       }
       if (
@@ -8228,17 +8346,11 @@ export default function Home() {
     const onKeyUp = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
       delete keysPressed.current[key];
-      if((selectedFighter==="kierkegaard"||selectedFighter==="felipe-cyborg"||selectedFighter==="sidarta"||selectedFighter==="confucius")&&(key==="a"||key==="d")&&!keysPressed.current.a&&!keysPressed.current.d){
-        setPlayerAction(action=>action==="advance"||action==="retreat"?"idle":action);
-      }
-      if (key === "s") {
-        guardRef.current = false;
-        setPlayerGuarding(false);
-        setPlayerAction(action => action === "guard" ? "idle" : action);
-      }
+      releaseCombatKey(key);
     };
     const clearInput = () => {
       keysPressed.current = {};
+      heldTouchKeys.current.clear();
       jumpRequested.current = false;
       inputBuffer.current.clear();
       guardRef.current = false;
@@ -8264,23 +8376,25 @@ export default function Home() {
     nextStoryIntroScene,
     nextStoryRecapScene,
     previousStoryArt,
-    openModeMenu,
+    openDeviceMenu,
     performMove,
     phase,
     previewFighter,
+    releaseCombatKey,
     selectedFighter,
     selectionStep,
     undoPlayerSelection,
   ]);
 
   const queueMove = useCallback((move: MoveName) => {
-    if (gameRef.current.phase === "playing") inputBuffer.current.push(move, performance.now());
+    if (!pausedRef.current && gameRef.current.phase === "playing") inputBuffer.current.push(move, performance.now());
   }, []);
 
   useEffect(() => {
     if (phase !== "playing") {
       watchedUntil.current={player:0,enemy:0};docileUntil.current={player:0,enemy:0};setWatched({player:false,enemy:false});setDocile({player:false,enemy:false});
       keysPressed.current = {};
+      heldTouchKeys.current.clear();
       inputBuffer.current.clear();
       jumpRequested.current = false;
       combatClock.current.jobs = [];
@@ -8306,7 +8420,7 @@ export default function Home() {
     const tick = (now: number) => {
       const dt = Math.min(32, Math.max(0, now - previous));
       previous = now;
-      if (!document.hidden && !roundResolved.current) {
+      if (!document.hidden && !pausedRef.current && !roundResolved.current) {
         const game=gameRef.current;
         const nextTime=combatClock.current.time+dt-Math.min(dt,combatClock.current.stopped);
         const walking=continuousCpuWalk.current;
@@ -8336,8 +8450,8 @@ export default function Home() {
         if (!frozen) {
           inputBuffer.current.consume(now, performMove);
           if (jumpRequested.current) { jumpRequested.current = false; jump(); }
-          if (keysPressed.current.s) guard();
-          const direction = Number(!!keysPressed.current.d) - Number(!!keysPressed.current.a);
+          if (isCombatKeyHeld("s")) guard();
+          const direction = Number(isCombatKeyHeld("d")) - Number(isCombatKeyHeld("a"));
           if (direction) movePlayer(direction as -1 | 1, dt * .022);
         }
       }
@@ -8345,7 +8459,7 @@ export default function Home() {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [phase, performMove, jump, guard, movePlayer, selectedFighter, selectedOpponent]);
+  }, [phase, performMove, jump, guard, movePlayer, isCombatKeyHeld, selectedFighter, selectedOpponent]);
 
   useEffect(() => {
     if (phase !== "mode-select" && phase !== "select") return;
@@ -8372,6 +8486,7 @@ export default function Home() {
   useEffect(() => {
     if (phase !== "playing" || pauseCinematicClock) return;
     const timer = window.setInterval(() => {
+      if (pausedRef.current) return;
       setTime((current) => {
         if (current > 1) return current - 1;
         const game = gameRef.current;
@@ -8396,6 +8511,7 @@ export default function Home() {
   useEffect(() => {
     if (phase !== "playing" || selectedFighter !== "amenemope") return;
     const serenity = window.setInterval(() => {
+      if (pausedRef.current) return;
       if (
         combatClock.current.time - lastPlayerAttack.current >= 2000 &&
         !guardRef.current &&
@@ -8412,6 +8528,7 @@ export default function Home() {
     const opponentFighter = selectedOpponent;
     const cpuMoves = FIGHTER_MOVES[opponentFighter];
     const cpu = window.setInterval(() => {
+      if (pausedRef.current) return;
       const game = gameRef.current;
       const now = combatClock.current.time;
       if (game.phase !== "playing" || roundResolved.current || combatClock.current.stopped > 0 || document.hidden || enemyActionLock.current > now) return;
@@ -8822,6 +8939,26 @@ export default function Home() {
     phase === "won" ? selectedFighter : opponentFighter;
   const matchLoser: FighterId =
     matchWinner === selectedFighter ? opponentFighter : selectedFighter;
+  function changeShift(active: boolean) {
+    shiftRef.current = active;
+    setShifted(active);
+  }
+  function pauseFight() {
+    if (gameRef.current.phase !== "playing" || roundResolved.current) return;
+    pausedRef.current = true;
+    setPaused(true);
+    keysPressed.current = {};
+    heldTouchKeys.current.clear();
+    jumpRequested.current = false;
+    inputBuffer.current.clear();
+    releaseCombatKey("s");
+    releaseCombatKey("a");
+    changeShift(false);
+  }
+  const resumeFight = () => {
+    pausedRef.current = false;
+    setPaused(false);
+  };
   const resultLabel =
     phase === "won" || phase === "lost"
       ? `CAMPEÃO: ${FIGHTERS[matchWinner].name}`
@@ -8864,7 +9001,7 @@ export default function Home() {
   const storyRecapScenes = activeRecapScenes[storyIndex] ?? [];
 
   return (
-    <main className={`game-shell phase-${phase}`}>
+    <main ref={gameShell} className={`game-shell is-viewport ${desktopBout ? "desktop-bout" : ""} ${paused ? "fight-paused" : ""} ${isMobileLayout ? "is-mobile-layout" : "is-desktop-layout"} phase-${phase}`}>
       <audio ref={soundtrackElement} data-soundtrack hidden aria-hidden="true" />
       <header className="game-header">
         <div className="brand-lockup">
@@ -9040,7 +9177,9 @@ export default function Home() {
             >
               <span style={{ width: `${playerCoherence}%` }} />
             </div>
-            {logos >= 100 && !silenced.player && phase === "playing" && <span className="special-ready-indicator" role="status">[L] e [U] PRONTOS!</span>}
+            {logos >= 100 && !silenced.player && phase === "playing" && <span className="special-ready-indicator" role="status">
+              <span className="combat-key-label">[L] e [U] </span>ESPECIAIS PRONTOS!
+            </span>}
             <div className="logos-row">
               <span>{playerMeta.meter}</span>
               <div className={`bar logos-bar ${logos >= 100 ? "ready" : ""}`}>
@@ -11113,7 +11252,7 @@ export default function Home() {
           <button
             className="title-screen"
             type="button"
-            onClick={openModeMenu}
+            onClick={openDeviceMenu}
             aria-label="Entrar no Philo Kombat"
           >
             <span className="title-atmosphere" aria-hidden="true">
@@ -11147,7 +11286,40 @@ export default function Home() {
           </button>
         )}
 
-        {phase === "mode-select" && (
+        {phase === "device-select" && (
+          <div className="overlay mode-select-overlay device-select-overlay">
+            <div className="mode-select-panel device-select-panel">
+              <h2>Onde você vai jogar?</h2>
+              <div className="mode-cards device-cards">
+                <button type="button" onClick={() => chooseDevice("mobile")}
+                  className={recommendedDevice === "mobile" ? "is-recommended" : undefined}>
+                  <strong>Celular</strong>
+                  <span>Controles na tela. Experimente jogar com o celular deitado.</span>
+                </button>
+                <button type="button" onClick={() => chooseDevice("desktop")}
+                  className={recommendedDevice === "desktop" ? "is-recommended" : undefined}>
+                  <strong>Computador</strong>
+                  <span>Teclado e mouse.</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {phase === "mode-select" && showRotateHint && (
+          <div className="overlay mode-select-overlay">
+            <section className="rotate-hint" aria-labelledby="rotate-title">
+              <div className="rotate-hint-art" aria-hidden="true">
+                <span className="rotate-hint-phone"><i /></span>
+              </div>
+              <h2 id="rotate-title">Deite o celular</h2>
+              <p>Gire o aparelho para jogar na horizontal.</p>
+              <button type="button" onClick={() => setShowRotateHint(false)}>Continuar na vertical</button>
+            </section>
+          </div>
+        )}
+
+        {phase === "mode-select" && !showRotateHint && (
           <div className="overlay mode-select-overlay">
             <div className="mode-select-panel">
               <span className="eyebrow">ESCOLHA SEU CAMINHO</span>
@@ -11168,6 +11340,7 @@ export default function Home() {
                   <span>Guie Felipe pelas jornadas Discípulo, Doutor e Grande Filósofo.</span>
                 </button>
               </div>
+              <button className="device-change-button" type="button" onClick={openDeviceMenu}>Trocar dispositivo</button>
             </div>
           </div>
         )}
@@ -11407,7 +11580,7 @@ export default function Home() {
                     aria-label={selectionStep === "player" ? "Escolha seu personagem" : "Escolha seu adversário"}
                     aria-activedescendant={`fighter-option-${previewFighter}`}
                   >
-                    {FIGHTER_ORDER.map((fighter) => {
+                    {rosterFighters.map((fighter) => {
                       const meta = FIGHTERS[fighter];
                       const unavailable = selectionStep === "opponent" && fighter === selectedFighter;
                       return (
@@ -11445,9 +11618,17 @@ export default function Home() {
                       );
                     })}
                   </div>
-                  <div className="versus-selection-help">
-                    <p>Clique ou Enter para selecionar · Setas para navegar</p>
-                  </div>
+                  {isMobileLayout ? (
+                    <nav className="roster-pagination" aria-label="Páginas de lutadores">
+                      <button type="button" disabled={rosterPage === 0} onClick={() => changeRosterPage(-1)}>Anterior</button>
+                      <span aria-live="polite">{rosterPage + 1} de {rosterPageCount}</span>
+                      <button type="button" disabled={rosterPage + 1 >= rosterPageCount} onClick={() => changeRosterPage(1)}>Próxima</button>
+                    </nav>
+                  ) : (
+                    <div className="versus-selection-help">
+                      <p>Clique ou Enter para selecionar · Setas para navegar</p>
+                    </div>
+                  )}
                 </div>
                 <VersusFighterPanel
                   fighter={selectionStep === "opponent" ? previewFighter : null}
@@ -11572,6 +11753,38 @@ export default function Home() {
               </div>
             </div>
           </div>
+        )}
+
+        {isMobileLayout && phase === "playing" && (
+          paused ? <div className="arcade-pause-backdrop">
+            <section className="arcade-pause-menu" role="dialog" aria-modal="true" aria-label="Luta pausada">
+              <h2>Luta pausada</h2>
+              <button type="button" autoFocus onClick={resumeFight}>Continuar luta</button>
+              <button type="button" aria-pressed={soundOn} onClick={() => setSoundOn(on => !on)}>Som {soundOn ? "ligado" : "desligado"}</button>
+              <p>S · Soco　 C · Chute　 D · Defesa　 E · Especial</p>
+              <p>Segure o direcional para baixo e toque em S para combo ou E para supremo.</p>
+            </section>
+          </div> : <>
+            <button className="arcade-pause" type="button" aria-label="Pausar luta" onClick={pauseFight}><i /><i /></button>
+            <div className="arcade-input" onContextMenu={event => event.preventDefault()}>
+              <MobilePad onJump={() => { jumpRequested.current = true; }} onShift={changeShift}
+                onHorizontal={(direction, pointerId) => {
+                  releaseTouchKey({ pointerId });
+                  if (direction) pressTouchKey(direction < 0 ? "a" : "d", { pointerId });
+                }} />
+              <div className="arcade-actions" role="group" aria-label="Ações de combate">
+                <CombatButton className="arcade-punch" shortcut={shifted ? "I" : "J"} label={shifted ? "Combo" : "Soco"} touchLabel={shifted ? "Combo" : "S"} holdWithMouse
+                  onActivate={() => queueMove(shiftRef.current ? "ideias" : "dialetica")} onTouchPress={() => queueMove(shiftRef.current ? "ideias" : "dialetica")} />
+                <CombatButton className="arcade-kick" shortcut="K" label="Chute" touchLabel="C" holdWithMouse
+                  onActivate={() => queueMove("caverna")} onTouchPress={() => queueMove("caverna")} />
+                <CombatButton className={`arcade-guard ${playerGuarding ? "guard-active" : ""}`} shortcut="S" label="Defesa" touchLabel="D" holdWithMouse
+                  onActivate={guard} onTouchPress={event => pressTouchKey("s", event)} onTouchRelease={releaseTouchKey} />
+                <CombatButton className="arcade-special" shortcut={shifted ? "U" : "L"} label={shifted ? "Supremo" : "Especial"} touchLabel={shifted ? "Sup." : "E"} holdWithMouse
+                  disabled={logos < 100 || silenced.player} onActivate={() => queueMove(shiftRef.current ? "transcender" : "especial")}
+                  onTouchPress={() => queueMove(shiftRef.current ? "transcender" : "especial")} />
+              </div>
+            </div>
+          </>
         )}
 
         {(phase === "round-won" || phase === "round-lost") && (
@@ -11735,31 +11948,29 @@ export default function Home() {
         )}
       </section>
 
-      {phase !== "intro" && phase !== "mode-select" && (
-      <section className={`control-deck ${phase === "playing" ? "is-playing" : "is-inactive"}`}>
+      {desktopBout && (
+      <section className="control-deck is-playing" inert={phase !== "playing"} aria-label="Controles do combate"
+        onContextMenu={(event) => event.preventDefault()}>
         <div className="movement-controls" aria-label="Movimentação">
           <span className="control-title">MOVIMENTO</span>
           <div className="button-row">
-            <button type="button" onClick={() => movePlayer(-1)}>
-              <kbd>A</kbd>
-              <span>RECUAR</span>
-            </button>
-            <button type="button" onClick={jump}>
-              <kbd>W</kbd>
-              <span>SALTAR</span>
-            </button>
-            <button
-              type="button"
+            <CombatButton shortcut="A" label="Recuar" touchLabel="Recuar"
+              holdWithMouse={isMobileLayout}
+              onActivate={() => movePlayer(-1)}
+              onTouchPress={(event) => pressTouchKey("a", event)} onTouchRelease={releaseTouchKey} />
+            <CombatButton shortcut="W" label="Saltar" touchLabel="Saltar"
+              holdWithMouse={isMobileLayout}
+              onActivate={jump}
+              onTouchPress={() => { jumpRequested.current = true; }} />
+            <CombatButton shortcut="S" label="Defender" touchLabel="Defesa"
+              holdWithMouse={isMobileLayout}
               className={playerGuarding ? "guard-active" : ""}
-              onClick={guard}
-            >
-              <kbd>S</kbd>
-              <span>DEFENDER</span>
-            </button>
-            <button type="button" onClick={() => movePlayer(1)}>
-              <kbd>D</kbd>
-              <span>AVANÇAR</span>
-            </button>
+              onActivate={guard}
+              onTouchPress={(event) => pressTouchKey("s", event)} onTouchRelease={releaseTouchKey} />
+            <CombatButton shortcut="D" label="Avançar" touchLabel="Avançar"
+              holdWithMouse={isMobileLayout}
+              onActivate={() => movePlayer(1)}
+              onTouchPress={(event) => pressTouchKey("d", event)} onTouchRelease={releaseTouchKey} />
           </div>
         </div>
 
@@ -11775,21 +11986,23 @@ export default function Home() {
                 moveName === "especial" || moveName === "transcender";
               const locked = isSpecial && (logos < 100 || silenced.player);
               return (
-                <button
-                  type="button"
+                <CombatButton
                   key={moveName}
-                  className={isSpecial ? `special-button ${!locked && phase === "playing" ? "special-ready-button" : ""}` : ""}
-                  onClick={() => queueMove(moveName)}
-                  disabled={phase !== "playing" || locked}
+                  shortcut={move.key}
+                  label={move.label}
+                  touchLabel={TOUCH_MOVE_LABELS[moveName]}
+                  holdWithMouse={isMobileLayout}
+                  className={isSpecial ? `special-button ${locked ? "" : "special-ready-button"}` : ""}
+                  onActivate={() => queueMove(moveName)}
+                  onTouchPress={() => queueMove(moveName)}
+                  disabled={locked}
                 >
-                  <kbd>{move.key}</kbd>
-                  <span>{move.label}</span>
                   {isSpecial && (
                     <i>
                       {locked ? `100% ${playerMeta.meter}` : "PRONTO"}
                     </i>
                   )}
-                </button>
+                </CombatButton>
               );
             })}
           </div>

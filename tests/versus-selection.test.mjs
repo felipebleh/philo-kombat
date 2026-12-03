@@ -33,15 +33,19 @@ function visit(node) {
   ts.forEachChild(node, visit);
 }
 visit(ast);
-function fixture(step, player, preview) {
+function fixture(step, player, preview, page) {
   const actions = [];
   const rosterInput = {current:"keyboard"};
-  const names = ["React", "selectionStep", "selectedFighter", "previewFighter", "FIGHTERS", "FIGHTER_ORDER",
-    "VersusFighterPanel", "FelipeSprite", "fighterThumbnailArt", "undoPlayerSelection", "openModeMenu", "setPreviewFighter", "confirmSelection", "rosterInput"];
+  const mobile = page !== undefined;
+  const portraits = mobile ? order.slice(page * 14, (page + 1) * 14) : order;
+  const names = ["React", "selectionStep", "selectedFighter", "previewFighter", "FIGHTERS", "rosterFighters",
+    "VersusFighterPanel", "FelipeSprite", "fighterThumbnailArt", "undoPlayerSelection", "openModeMenu", "setPreviewFighter", "confirmSelection", "rosterInput",
+    "isMobileLayout", "rosterPage", "rosterPageCount", "changeRosterPage"];
   const tree = Function(...names, compile(`return ${selection};`))(
-    React, step, player, preview, fighters, order, Panel,
+    React, step, player, preview, fighters, portraits, Panel,
     () => React.createElement("canvas"), fighter => `/game/thumb-${fighter}.webp`,
     () => {}, () => {}, fighter => actions.push(["preview", fighter]), fighter => actions.push(["confirm", fighter]), rosterInput,
+    mobile, page, 3, direction => actions.push(["page", direction]),
   );
   return { tree, actions, rosterInput, html: renderToStaticMarkup(tree) };
 }
@@ -61,6 +65,20 @@ test("arrows reach complete and partial rows, wrap and skip the confirmed player
     assert.equal(next(fighter,"arrowleft"),row.length>1?row[(ri+row.length-1)%row.length]:order[(index+order.length-1)%order.length]);
     for(const key of ["arrowleft","arrowright","arrowup","arrowdown"]){const blocked=next(fighter,key);assert.notEqual(next(fighter,key,blocked),blocked);assert.ok(order.includes(next(fighter,key,blocked)));}
   }
+});
+
+test("the touch roster offers three pages while keeping the selected fighter separate", () => {
+  const { tree, actions } = fixture("opponent", "plato", "felipe", 0);
+  const nodes = descendants(tree);
+  const portraits = nodes.filter(node => node.props.role === "option");
+  assert.equal(portraits.length, 14);
+  assert.equal(portraits.find(node => node.props["data-fighter"] === "plato").props.disabled, true);
+  const previous = nodes.find(node => node.type === "button" && node.props.children === "Anterior");
+  const next = nodes.find(node => node.type === "button" && node.props.children === "Próxima");
+  assert.equal(previous.props.disabled, true);
+  assert.equal(next.props.disabled, false);
+  next.props.onClick();
+  assert.deepEqual(actions, [["page", 1]]);
 });
 
 test("the player preview has a biography and all 42 portraits have accessible names without visible labels", () => {

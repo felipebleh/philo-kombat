@@ -11,10 +11,11 @@ assert.ok(handlerStart > 0);
 const handlerEnd = page.indexOf('window.addEventListener("keydown", onKeyDown)', handlerStart);
 const handler = ts.transpileModule(page.slice(handlerStart, handlerEnd) + "onKeyDown;", {}).outputText;
 
-function pressKey(phase, key, repeat = false) {
+function pressKey(phase, key, repeat = false, paused = false) {
   const calls = [];
   const context = {
     phase,
+    pausedRef: { current: paused },
     ATTACK_KEYS: {j:"dialetica", k:"caverna", i:"ideias", l:"especial", u:"transcender"},
     HTMLElement: class {},
     keysPressed: {current: new Proxy({}, {set: (target,key,value) => {calls.push(["held",key,value]);target[key]=value;return true;}})},
@@ -40,6 +41,7 @@ test("A continua sendo recuar no combate e repetição não pula várias cenas",
   assert.deepEqual(pressKey("story-intro", "a", true), []);
   assert.deepEqual(pressKey("story-recap", "a", true), []);
   assert.deepEqual(pressKey("story-quiz", "a"), []);
+  assert.deepEqual(pressKey("playing", "a", false, true), []);
 });
 
 test("Versus e menus não iniciam downloads das artes narrativas", () => {

@@ -30,7 +30,7 @@ export function battleTrack(gameMode, fighter, opponent) {
 }
 
 export function soundtrackForPhase(phase, gameMode, fighter, opponent, sceneKind = "intro", endingStage = "waiting", campaign = "disciple") {
-  if (["intro", "mode-select", "story-tier-select"].includes(phase)) return SOUNDTRACK.title;
+  if (["intro", "device-select", "mode-select", "story-tier-select"].includes(phase)) return SOUNDTRACK.title;
   if (phase === "select") return SOUNDTRACK.selection;
   if (phase === "grand-complete") return SOUNDTRACK.applause;
   if (phase === "grand-epilogue") {
