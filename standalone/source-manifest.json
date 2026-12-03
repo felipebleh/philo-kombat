@@ -38,7 +38,7 @@
     "app/beauvoir.css": "97ba562556d8ec53d2496ba852da03b2cf6f381d99c031b117184be9d87f8726",
     "app/chatgpt-auth.ts": "17a965f8948b21510cdf8ecbd70c5fdf58100e10970463f6a8fd2cc4795f8044",
     "app/combat-audio.mjs": "0f4d0fd275acdf0e20e06dd559264312f9ec5774618b119990f421b6c5c5c1a1",
-    "app/combat-button.tsx": "0531e17644fa6ed9c01219f73543164fbc1dddc4abf8943ab5dfe609368e3e67",
+    "app/combat-button.tsx": "4388d2dcc60fed587f505c2b46e83afda47304127eb2abaeccd4f9a148eb93fb",
     "app/combat-controls.ts": "8d2e12a9e292a1453e5f2058626c1f5533b68c7d09e13ca2892a3967f8708d63",
     "app/confucius-effects.tsx": "5559ea01922b79727339d53a83ccfb44c865aa3ba4efcd47b3136a2b7bd5410e",
     "app/confucius-frame-data.json": "73b37255ac882f7cac69f1d906ca768d9d7b210e6d247b375211ffcf227999c4",
@@ -122,10 +122,10 @@
     "app/marcus-frame-data.json": "cb1e7a915fced651689729e23ec099461882c5385b1948605c112fe97643f82e",
     "app/marcus-sprite.tsx": "e2d7c1b5205e4c01f0745e1890a0cf020799365844181c488a948d351fd861bc",
     "app/marx.css": "64fcd10f0f954fb93fa7ad24d1283d852a5f1a2c7b0499820e9039cb2e55ee43",
-    "app/mobile-combat.css": "be60a4c915e37f02dda47f0bbbfc4634258c111c5478145185a738eefea49f81",
+    "app/mobile-combat.css": "dd82616ee02b0dfa11f2bd48960506ab54d351023f3a8f4bf5ef35234a797810",
     "app/olympe-motion-sprite.tsx": "09f7cba50aee599270487e53f62bac8fb6ed050c827622cdd46be46c72e10fda",
     "app/olympe-walk-mesh.ts": "a71f08ecde5ac689fcf157ac44feac2c75af28ccbd6569656cd618dadc187c2e",
-    "app/page.tsx": "753b2555e0b2bcabaf092bf30f51d728b45e78b3783afd19951a26c1723293d7",
+    "app/page.tsx": "d22277c73debd092e4614f70b6fd3640faabc9f1bbfe3a5fa5fc9e65331bfde3",
     "app/paulo-freire-walk-mesh.ts": "8d8441a8f84d33f63c2a070011cad3435e7742559d3c6c984d6ca48815abfaf3",
     "app/paulo-freire.css": "7287eb936587ca3840abb185ed76b9e3aaa344385900cd81581097a1755cdd9a",
     "app/plato.css": "28e3159c72158ec290d0068fb51ccbefccea4e541a5d0d6ec5b5227dd33d9b36",
@@ -145,7 +145,7 @@
     "app/smith-frame-data.json": "b5f5ee82a14138864bcc7f05461993a2615c04f6edd0d7505eee2c51159e4532",
     "app/smith-special.tsx": "56be1bbc44512e2c92f43b7f28b7f5a7f0bb9f79e280ad0fd8656e79cec62119",
     "app/smith-sprite.tsx": "87dee9eee071ef536fa4dbff0797834b5a1c917307aa86a4b7455f71373ac75d",
-    "app/soundtrack.mjs": "416cd67d3ad7d764e8dd0421918d63d6e064c496575e919054858b28bc69fe0a",
+    "app/soundtrack.mjs": "4627ea0170a974343753d3b86b7237835d2afbdc0311c5e82a81367dc6b6b9ec",
     "app/sprite-frames.ts": "f5e30bb371a11e37be2d34fa13981de70e90a1768b07d1df5e5bd2887a1ac1ae",
     "app/story-ending-scene.tsx": "1d11ae746b1f94588ee34fd647a160601e2ad7eabcf28a562e6bd1bb4c6c6e3d",
     "app/story-ending.mjs": "e27dc401fb35b10b26348238532e7734c483ec9c4c43de274c9bd3ce7ee8db15",
@@ -1019,6 +1019,7 @@
     "public/game/wittgenstein-punch-hq.webp": "28640fd1969de02e9c057b5096796243f9de13c270d1a71895ffcd5145a6aa57",
     "public/game/wittgenstein-silence-v2.webp": "c002f3bf7f3cc6bfea78a82e34a534f2f2e14dc7ecce1f0cc766cbba458e2c90",
     "public/globe.svg": "b614b9bf183925957661ac851498fe1d8029fd43a62fbfed86f9e2624a57e7cf",
-    "public/window.svg": "644768c4aaeb4767bce293344eeb0c125fb804a94d801440424072202d85e3a1"
+    "public/window.svg": "644768c4aaeb4767bce293344eeb0c125fb804a94d801440424072202d85e3a1",
+    "app/mobile-pad.tsx": "e239cfc9e76a36a8016e42e1e2af99ae9d5f3f2ba59001f5ca906cde591dc39e"
   }
 }

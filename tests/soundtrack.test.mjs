@@ -42,7 +42,7 @@ test("os dez encontros usam as eras indicadas e o chefe usa sua própria faixa",
 
 test("a vinheta corresponde ao vencedor com frase, não ao KO nem ao intervalo de rounds", () => {
   const choose = (phase, kind) => soundtrackForPhase(phase, "story", "felipe", "socrates", kind);
-  for (const phase of ["intro", "mode-select", "story-tier-select"]) assert.equal(choose(phase), SOUNDTRACK.title);
+  for (const phase of ["intro", "device-select", "mode-select", "story-tier-select"]) assert.equal(choose(phase), SOUNDTRACK.title);
   assert.equal(choose("select"), SOUNDTRACK.selection);
   assert.equal(choose("story-intro"), SOUNDTRACK.preFight);
   assert.equal(choose("story-scene", "intro"), SOUNDTRACK.preFight);

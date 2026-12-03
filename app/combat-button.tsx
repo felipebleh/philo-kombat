@@ -5,7 +5,8 @@ type CombatButtonProps = {
   label: string;
   touchLabel: string;
   className?: string;
-  disabled: boolean;
+  disabled?: boolean;
+  holdWithMouse?: boolean;
   onActivate: () => void;
   onTouchPress: (event: PointerEvent<HTMLButtonElement>) => void;
   onTouchRelease?: (event: PointerEvent<HTMLButtonElement>) => void;
@@ -13,7 +14,7 @@ type CombatButtonProps = {
 };
 
 export function CombatButton({
-  shortcut, label, touchLabel, className, disabled, onActivate,
+  shortcut, label, touchLabel, className, disabled, holdWithMouse = false, onActivate,
   onTouchPress, onTouchRelease, children,
 }: CombatButtonProps) {
   const activatedOnPointerDown = useRef(false);
@@ -26,7 +27,7 @@ export function CombatButton({
       aria-label={label}
       aria-keyshortcuts={shortcut}
       onPointerDown={(event) => {
-        activatedOnPointerDown.current = event.pointerType !== "mouse" && event.button === 0;
+        activatedOnPointerDown.current = (event.pointerType !== "mouse" || holdWithMouse) && event.button === 0;
         if (!activatedOnPointerDown.current) return;
         event.preventDefault();
         if (onTouchRelease) event.currentTarget.setPointerCapture(event.pointerId);
@@ -36,7 +37,7 @@ export function CombatButton({
       onPointerCancel={onTouchRelease}
       onLostPointerCapture={onTouchRelease}
       onClick={(event) => {
-        // Touch and pen activate immediately. Keep native mouse, keyboard and AT clicks.
+        // Keep native clicks for keyboard, assistive tech and the desktop layout.
         if (event.detail === 0 || !activatedOnPointerDown.current) onActivate();
       }}
     >

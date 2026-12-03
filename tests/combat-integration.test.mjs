@@ -24,7 +24,7 @@ let source=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
 // state host. No combat logic is copied into the tests.
 const start=source.indexOf('export default function Home()');
 const stop=source.indexOf('\n  const opponentFighter = selectedOpponent;', start);
-source=source.slice(0,stop)+`\n return {resetGame,performMove,movePlayer,jump,guard,impactFeedback,queueMove,pressTouchKey,releaseTouchKey,gameRef,combatClock,inputBuffer,keysPressed,playerActionLock,enemyActionLock,enemyGuardRef,roundResolved,pactUntil,bindSovereignPact};\n}\n globalThis.controller = Home();`;
+source=source.slice(0,stop)+`\n return {resetGame,performMove,movePlayer,jump,guard,impactFeedback,queueMove,pressTouchKey,releaseTouchKey,pausedRef,gameRef,combatClock,inputBuffer,keysPressed,playerActionLock,enemyActionLock,enemyGuardRef,roundResolved,pactUntil,bindSovereignPact};\n}\n globalThis.controller = Home();`;
 const ast=ts.createSourceFile("page.tsx",source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 const imports=ast.statements.filter(ts.isImportDeclaration);
 for(const node of imports.reverse())source=source.slice(0,node.getFullStart())+source.slice(node.end);
@@ -76,6 +76,28 @@ function harness(mode="versus", fighter="plato", opponent="socrates", campaign="
 test("actual controller handles held movement and stops after keyup, independently of browser repeat",()=>{
   const h=harness();h.key("d");h.step(200);assert.ok(h.state.get("playerPosition")>21);
   h.key("d","keyup");const position=h.state.get("playerPosition");h.step(200);assert.equal(h.state.get("playerPosition"),position);
+});
+
+test("pause freezes queued impacts, the CPU and the round clock until play resumes", () => {
+  const h = harness();
+  let fired = false;
+  h.c.combatClock.current.schedule(() => { fired = true; }, 50);
+  h.c.pausedRef.current = true;
+  const before = h.state.get("time");
+  h.c.pressTouchKey("d", { pointerId: 1 });
+  h.c.queueMove("dialetica");
+  h.cpuStep();
+  h.tickRoundTimer();
+  h.step(1100);
+  assert.equal(h.state.get("time"), before);
+  assert.equal(h.c.combatClock.current.time, 0);
+  assert.equal(h.c.inputBuffer.current.queue.length, 0);
+  assert.equal(fired, false);
+  h.c.pausedRef.current = false;
+  h.step(100);
+  assert.equal(fired, true);
+  h.tickRoundTimer();
+  assert.equal(h.state.get("time"), before - 1);
 });
 
 test("touch movement repeats while held and shares the attack buffer in Versus and História", () => {
