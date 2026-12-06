@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { drawFelipeInjuries } from "./felipe-injuries";
 import { felipeWalkVertex } from "./felipe-walk-mesh";
 import { augustineWalkVertex } from "./augustine-walk-mesh";
 import { darwinWalkVertex } from "./darwin-walk-mesh";
@@ -40,8 +41,9 @@ const COLUMNS = 32;
 const ROWS = 48;
 
 /** A textured mesh keeps the approved native-resolution art in every frame. */
-export function FighterWalk({ active, retreat, fighter, paused = false }: {
+export function FighterWalk({ active, retreat, fighter, paused = false, felipeInjured = false }: {
   paused?: boolean;
+  felipeInjured?: boolean;
   active: boolean;
   retreat: boolean;
   fighter: keyof typeof WALK_ART;
@@ -173,7 +175,19 @@ export function FighterWalk({ active, retreat, fighter, paused = false }: {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, art);
+      let textureSource: HTMLImageElement | HTMLCanvasElement = art;
+      if (fighter === "felipe" && felipeInjured) {
+        const injuredArt = document.createElement("canvas");
+        injuredArt.width = art.naturalWidth;
+        injuredArt.height = art.naturalHeight;
+        const context = injuredArt.getContext("2d");
+        if (context) {
+          context.drawImage(art, 0, 0);
+          drawFelipeInjuries(context, "idle");
+          textureSource = injuredArt;
+        }
+      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textureSource);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -214,7 +228,7 @@ export function FighterWalk({ active, retreat, fighter, paused = false }: {
       delete canvas.dataset.ready;
       release();
     };
-  }, [active, retreat, fighter]);
+  }, [active, retreat, fighter, felipeInjured]);
 
-  return <canvas ref={canvasRef} className={`${fighter}-walk-canvas`} aria-hidden="true" />;
+  return <canvas ref={canvasRef} data-injured={fighter === "felipe" && felipeInjured ? true : undefined} className={`${fighter}-walk-canvas`} aria-hidden="true" />;
 }

@@ -4052,14 +4052,6 @@ button {
     transform 320ms ease;
 }
 
-.dialogue-fighter img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: 50% 100%;
-  filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.82));
-}
-
 .dialogue-plato {
   left: -2%;
   transform: translateX(-3%);
@@ -4068,11 +4060,6 @@ button {
 .dialogue-nietzsche {
   right: -2%;
   transform: translateX(3%) scaleX(-1);
-}
-
-.dialogue-nietzsche img {
-  transform: scaleX(-1) scale(1.08);
-  transform-origin: 50% 100%;
 }
 
 .dialogue-fighter.is-speaking {
@@ -4099,14 +4086,6 @@ button {
   right: -2% !important;
   left: auto !important;
   transform: translateX(3%) !important;
-}
-
-.dialogue-fighter.dialogue-flip-art img {
-  transform: scaleX(-1);
-}
-
-.dialogue-fighter.dialogue-nietzsche img {
-  transform: scaleX(-1) scale(1.08);
 }
 
 .dialogue-left.is-speaking {
@@ -16067,7 +16046,25 @@ button.story-tier-card:disabled { cursor: not-allowed; }
 .dialogue-visual > .dialogue-left { left: 2% !important; }
 .dialogue-visual > .dialogue-right { right: 2% !important; }
 .dialogue-visual > .dialogue-fighter.is-speaking { transform: none !important; }
-.dialogue-visual .dialogue-fighter > span { bottom: 0; font-size: 12px; letter-spacing: .1em; }
+/* Use a common height that also fits the widest cropped portrait on narrow screens. */
+.dialogue-visual,
+.story-intro-cast {
+  container-type: inline-size;
+}
+.dialogue-visual .dialogue-fighter > canvas,
+.story-intro-cast .story-character > canvas {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: min(100%, 50cqw);
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.82));
+}
+.dialogue-visual .dialogue-flip-art > canvas { transform: scaleX(-1); }
+.dialogue-visual .dialogue-fighter > span { z-index: 2; bottom: 0; font-size: 12px; letter-spacing: .1em; }
 .dialogue-caption {
   position: relative;
   z-index: 20;
@@ -16207,13 +16204,7 @@ button.story-tier-card:disabled { cursor: not-allowed; }
 
 .fighter.guard-hit::before { filter: drop-shadow(0 0 18px #5edfff); animation: none; }
 
-/* Machiavelli's complete presentation art must stay inside both scene bounds. */
-.dialogue-visual > .dialogue-fighter.dialogue-machiavelli {
-  bottom: 0;
-  height: calc(100% - 76px);
-  overflow: visible;
-}
-.dialogue-fighter.dialogue-machiavelli img,
+/* Keep Machiavelli's complete artwork inside the ending scene. */
 .ending-fighter.ending-machiavelli img {
   display: block;
   width: 100%;

@@ -3,10 +3,12 @@
 import { useEffect, useRef } from "react";
 import { FELIPE_ART, type FelipePose, felipeKeyAlpha, felipePose, felipeSourceRect } from "./felipe-animation";
 
+import { drawFelipeInjuries } from "./felipe-injuries";
+
 const textures = new Map<string, Promise<HTMLCanvasElement>>();
 
-function texture(file: string, cell?: number): Promise<HTMLCanvasElement> {
-  const key = `${file}:${cell ?? "all"}`;
+function texture(file: string, cell?: number, injuredPose?: FelipePose): Promise<HTMLCanvasElement> {
+  const key = `${file}:${cell ?? "all"}:${injuredPose ?? "original"}`;
   const cached = textures.get(key);
   if (cached) return cached;
   const pending = new Promise<HTMLCanvasElement>((resolve, reject) => {
@@ -37,6 +39,10 @@ function texture(file: string, cell?: number): Promise<HTMLCanvasElement> {
         }
       }
       ctx.putImageData(pixels, 0, 0);
+      if (injuredPose) {
+        ctx.globalCompositeOperation = "source-atop";
+        drawFelipeInjuries(ctx, injuredPose);
+      }
       const cropped = document.createElement("canvas");
       cropped.width = Math.max(1, right - left + 1); cropped.height = Math.max(1, bottom - top + 1);
       cropped.getContext("2d")?.drawImage(canvas, left, top, cropped.width, cropped.height, 0, 0, cropped.width, cropped.height);
@@ -49,8 +55,8 @@ function texture(file: string, cell?: number): Promise<HTMLCanvasElement> {
   return pending;
 }
 
-export function FelipeSprite({ action = "idle", staticPose, portrait = false, framing = "combat", onReady, paused = false }: {
-  action?: string; staticPose?: FelipePose; portrait?: boolean; paused?: boolean;
+export function FelipeSprite({ action = "idle", staticPose, portrait = false, framing = "combat", onReady, paused = false, injured = false }: {
+  action?: string; staticPose?: FelipePose; portrait?: boolean; paused?: boolean; injured?: boolean;
   framing?: "combat" | "tight"; onReady?: () => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -109,7 +115,7 @@ export function FelipeSprite({ action = "idle", staticPose, portrait = false, fr
     };
     for (const pose of poses) {
       const art = FELIPE_ART[pose];
-      texture(portrait ? "thumbnail" : art.file, "cell" in art ? art.cell : undefined).then(source => {
+      texture(portrait ? "thumbnail" : art.file, "cell" in art ? art.cell : undefined, injured && !portrait ? pose : undefined).then(source => {
         if (cancelled) return;
         loaded.set(pose, source);
         if (staticPose) paint(performance.now());
@@ -117,8 +123,8 @@ export function FelipeSprite({ action = "idle", staticPose, portrait = false, fr
     }
     if (!staticPose) frame = requestAnimationFrame(paint);
     return () => { cancelled = true; cancelAnimationFrame(frame); };
-  }, [action, staticPose, portrait, framing]);
-  return <canvas ref={ref} className={`felipe-canvas${portrait ? " felipe-thumbnail" : ""}`} width={portrait ? 256 : 1800} height={portrait ? 256 : 1536} role={staticPose ? "img" : undefined} aria-label={staticPose ? "Felipe Bleh" : undefined} aria-hidden={staticPose ? undefined : true} />;
+  }, [action, staticPose, portrait, framing, injured]);
+  return <canvas ref={ref} data-injured={injured && !portrait ? true : undefined} className={`felipe-canvas${portrait ? " felipe-thumbnail" : ""}`} width={portrait ? 256 : 1800} height={portrait ? 256 : 1536} role={staticPose ? "img" : undefined} aria-label={staticPose ? "Felipe Bleh" : undefined} aria-hidden={staticPose ? undefined : true} />;
 }
 
 export function FelipeOwl() {

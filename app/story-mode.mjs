@@ -568,7 +568,7 @@ export const DOCTOR_ENCOUNTERS = [
     background: "/game/arena-felipe-dystopia-v1.webp",
     intro: [
       { speaker: "FELIPE DAS TREVAS", line: "A SuperIA leu seu livro. Aprendeu seus gestos. E construiu uma versão sua sem a fraqueza da dúvida.", focus: "opponent" },
-      { speaker: "FELIPE", line: "Você copiou meus movimentos. Mas pensar começa quando a gente pode questionar a própria resposta.", focus: "felipe" },
+      { speaker: "FELIPE", line: "Leu o livro. Quero ver se entendeu. Você copiou meus movimentos, mas pensar começa quando a gente questiona a própria resposta.", focus: "felipe" },
     ],
     // O encerramento animado usa a fase doctor-complete.
     outro: [],

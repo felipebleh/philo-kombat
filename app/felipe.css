@@ -106,3 +106,67 @@
   .felipe-owl canvas { animation:none; }
   .fighter-felipe:is(.attack-punch,.attack-kick,.attack-combo) { animation:none; }
 }
+
+.felipe-book-throw {
+  position: absolute;
+  z-index: 14;
+  left: var(--book-x);
+  top: calc(43% + var(--book-arc));
+  width: clamp(27px, 5.1%, 68px);
+  aspect-ratio: 0.73;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.felipe-book-throw > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 1px solid #c6a8e6;
+  border-radius: 2px 4px 4px 2px;
+  box-shadow: 3px 2px #eee1cd, 4px 3px #352346, 0 0 13px #c181ff9c;
+}
+.book-windup { z-index: 20; }
+.book-windup > img { rotate: -12deg; }
+.book-flight > img { rotate: var(--book-spin); }
+.book-impact > img { animation: felipe-book-open 260ms ease-out both; transform-origin: left center; }
+.felipe-book-spread {
+  position: absolute;
+  inset: 2% -33% 2%;
+  display: flex;
+  animation: felipe-book-spread 440ms ease-out both;
+}
+.felipe-book-spread > b {
+  width: 50%;
+  border: 1px solid #cbb19b;
+  background: repeating-linear-gradient(#fff4d8 0 4px, #c8ae9955 5px 6px, #fff4d8 7px);
+  box-shadow: 0 0 9px #eecfff7d;
+}
+.felipe-book-spread > b:first-child { border-radius: 7px 2px 0 4px; transform: skewY(9deg); }
+.felipe-book-spread > b:last-child { border-radius: 2px 7px 4px 0; transform: skewY(-9deg); }
+.book-impact > i {
+  position: absolute;
+  left: 40%;
+  top: 40%;
+  width: 23%;
+  aspect-ratio: .7;
+  border-radius: 1px 4px 3px 1px;
+  background: repeating-linear-gradient(#fff5d9 0 3px, #c8ae9955 4px 5px, #fff5d9 6px);
+  box-shadow: 0 0 5px #e6c5ff9c;
+  animation: felipe-book-page 370ms var(--page-delay) ease-out both;
+}
+.book-blocked > i { box-shadow: 0 0 7px #76d4edb0; }
+@keyframes felipe-book-open {
+  0% { opacity: 1; transform: perspective(140px) rotate(-14deg) rotateY(0); }
+  100% { opacity: 0; transform: perspective(140px) rotate(-19deg) rotateY(-108deg); }
+}
+@keyframes felipe-book-spread {
+  0% { opacity: 0; transform: rotate(-18deg) scaleX(.46); }
+  28% { opacity: .94; transform: rotate(-9deg) scaleX(1); }
+  100% { opacity: 0; transform: rotate(14deg) scale(.9); }
+}
+@keyframes felipe-book-page {
+  0% { opacity: .85; transform: rotate(var(--page-direction)) translateX(0) scale(.8); }
+  68% { opacity: .95; }
+  100% { opacity: 0; transform: rotate(var(--page-direction)) translateX(clamp(21px, 5vw, 75px)) rotate(125deg) scale(.45); }
+}

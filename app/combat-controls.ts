@@ -1,5 +1,6 @@
 export type CombatMove = "dialetica" | "caverna" | "ideias" | "especial" | "transcender";
-export const ATTACK_KEYS: Record<string, CombatMove> = { j: "dialetica", k: "caverna", i: "ideias", l: "especial", u: "transcender" };
+export type PlayerCombatMove = CombatMove | "conto";
+export const ATTACK_KEYS: Record<string, PlayerCombatMove> = { j: "dialetica", k: "caverna", i: "ideias", l: "especial", u: "transcender", b: "conto" };
 export const INPUT_BUFFER_MS = 140;
 export const FREUD_SCALE = 1.10;
 export const HYPATIA_SCALE = 1.19;
@@ -82,13 +83,13 @@ export const cpuAttackRecovery = (fighter: string, duration: number, impact: num
   (fighter === "machiavelli" ? duration + (special ? 50 : 0) : special ? duration : recoveryDuration(duration, impact)) + cpuBreathingRoom(fighter);
 
 export class InputBuffer {
-  queue: { move: CombatMove; expires: number }[] = [];
-  push(move: CombatMove, now: number) {
+  queue: { move: PlayerCombatMove; expires: number }[] = [];
+  push(move: PlayerCombatMove, now: number) {
     this.queue = this.queue.filter(item => item.expires >= now);
     this.queue.push({ move, expires: now + INPUT_BUFFER_MS });
     this.queue = this.queue.slice(-4);
   }
-  consume(now: number, run: (move: CombatMove) => boolean) {
+  consume(now: number, run: (move: PlayerCombatMove) => boolean) {
     this.queue = this.queue.filter(item => item.expires >= now);
     if (this.queue.length && run(this.queue[0].move)) this.queue.shift();
   }

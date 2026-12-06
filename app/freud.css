@@ -11,10 +11,6 @@
 
 /* The portrait row gets its own room floor, so the couch stays behind the feet. */
 .arena-freud.phase-dialogue .dialogue-visual { background:linear-gradient(90deg,#1d101475,#1d101420 50%,#1d101475),url('/game/arena-freud.webp?v=3.7') center bottom/cover no-repeat; }
-.dialogue-visual > .dialogue-fighter.dialogue-freud { bottom:2%;height:calc(100% - 76px); }
-.dialogue-visual > .dialogue-freud.dialogue-left { left:9% !important; }
-.dialogue-visual > .dialogue-freud.dialogue-right { right:9% !important; }
-.dialogue-freud img { position:relative;z-index:1;object-fit:contain;object-position:50% 100%;translate:0 3.25521%; }
 .dialogue-freud::after { content:'';position:absolute;z-index:0;left:22%;bottom:0;width:56%;height:4%;background:#0007;border-radius:50%;filter:blur(4px); }
 .dialogue-freud > span { z-index:3; }
 

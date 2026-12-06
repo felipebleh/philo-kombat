@@ -95,7 +95,7 @@ const FIGHTER_ARENAS: Record<string, string> = {
 const FIGHTER_ASSETS: Record<string, readonly string[]> = {
   "felipe-cyborg": ["/game/cyborg-drone-v1.webp","/game/cyborg-v1/idle.webp","/game/cyborg-v1/walk0.webp","/game/cyborg-v1/walk1.webp","/game/cyborg-v1/walk2.webp","/game/cyborg-v1/walk3.webp","/game/cyborg-v1/windup.webp","/game/cyborg-v1/punch.webp","/game/cyborg-v1/kick.webp","/game/cyborg-v1/hook.webp","/game/cyborg-v1/guard.webp","/game/cyborg-v1/jump.webp","/game/cyborg-v1/cast.webp","/game/cyborg-v1/hit.webp","/game/cyborg-v1/fallen.webp","/game/cyborg-v1/rise.webp","/game/cyborg-v1/victory.webp","/game/cyborg-v1/charge.webp"],
   felipe: [
-    "/game/felipe-idle.webp", "/game/felipe-movement.webp", "/game/felipe-specials.webp",
+    "/game/felipe-conto-capa.webp", "/game/felipe-idle.webp", "/game/felipe-movement.webp", "/game/felipe-specials.webp",
     "/game/felipe-jump.webp", "/game/felipe-hit.webp", "/game/felipe-fallen.webp",
     "/game/felipe-rise.webp", "/game/felipe-guard.webp", "/game/felipe-hook.webp", "/game/felipe-owl.webp",
   ],

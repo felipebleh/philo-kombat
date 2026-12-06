@@ -11,9 +11,10 @@ import { MobilePad } from "./mobile-pad";
 import { CombatButton } from "./combat-button";
 import "./mobile-combat.css";
 import { FelipeSprite, FelipeOwl } from "./felipe-sprite";
+import { TrimmedArt } from "./trimmed-art";
 import { CyborgSprite } from "./cyborg-sprite";
 import { CyborgSpecial, CyborgAtmosphere } from "./cyborg-effects";
-import { FELIPE_WALK_DURATION, FELIPE_TIMING, felipeEffectEndpoints } from "./felipe-animation";
+import { FELIPE_WALK_DURATION, FELIPE_TIMING, FELIPE_BOOK_RELEASE_MS, FELIPE_BOOK_POSE_MS, felipeEffectEndpoints } from "./felipe-animation";
 import { SidartaSprite } from "./sidarta-sprite";
 import { SidartaEffects } from "./sidarta-effects";
 import { ConfuciusSprite } from "./confucius-sprite";
@@ -100,7 +101,7 @@ import { DESCARTES_WALK_DURATION } from "./descartes-walk-mesh";
 import { AUGUSTINE_WALK_DURATION } from "./augustine-walk-mesh";
 import { AUDIO_SETTINGS_KEY, readAudioSettings, soundtrackForPhase, SoundtrackPlayer } from "./soundtrack.mjs";
 import { CombatAudio, MOVE_SOUNDS, defeatSound } from "./combat-audio.mjs";
-import { ATTACK_KEYS, InputBuffer, CombatClock, attackConnects, recoveryDuration, HYPATIA_SCALE, AVERROES_SCALE, THOMAS_SCALE, MACHIAVELLI_SCALE, FREUD_SCALE, cpuDecisionInterval, cpuAttackRecovery, minimumFighterGap, resolveFighterPushboxes } from "./combat-controls";
+import { type PlayerCombatMove, ATTACK_KEYS, InputBuffer, CombatClock, attackConnects, fighterContactGeometry, recoveryDuration, HYPATIA_SCALE, AVERROES_SCALE, THOMAS_SCALE, MACHIAVELLI_SCALE, FREUD_SCALE, cpuDecisionInterval, cpuAttackRecovery, minimumFighterGap, resolveFighterPushboxes } from "./combat-controls";
 
 type Phase =
   | "intro"
@@ -294,6 +295,19 @@ type ArenaEffect =
   | "superintelligence-algorithm"
   | "superintelligence-noosphere"
   | null;
+
+const BOOK_THROW = {
+  label: "Conto de Impacto",
+  cover: "/game/felipe-conto-capa.webp",
+  range: 43,
+  speed: .095,
+  cooldown: 1900,
+  damage: 9,
+  guardDamage: 3,
+  meter: 12,
+};
+
+type BookThrowFrame = { stage: "windup" | "flight" | "impact"; x: number; progress: number; blocked?: boolean };
 
 type CombatMessage = {
   id: number;
@@ -3589,6 +3603,12 @@ const fighterSelectionArt = (fighter: FighterId) =>
         ? "/game/superintelligence-fullbody-hq.webp?v=5.1"
       : fighterArt(fighter);
 
+function FightIntroArt({ fighter, alt }: { fighter: FighterId; alt: string }) {
+  return fighter === "felipe"
+    ? <FelipeSprite staticPose="idle" framing="tight" />
+    : <TrimmedArt src={fighterSelectionArt(fighter)} alt={alt} />;
+}
+
 function VersusFighterPanel({ fighter, side, active }: {
   fighter: FighterId | null;
   side: "player" | "opponent";
@@ -6638,7 +6658,14 @@ export default function Home() {
     useState<FighterId>("nietzsche");
   const [previewFighter, setPreviewFighter] =
     useState<FighterId>("plato");
-  const isGrandFinal = gameMode === "story" && storyCampaign === "grand"
+  const isGrandCampaign = gameMode === "story" && storyCampaign === "grand";
+  const canThrowBook = selectedFighter === "felipe" && gameMode === "story" && (
+    isGrandCampaign || (storyCampaign === "doctor" && storyIndex === DOCTOR_FINAL_ENCOUNTER_INDEX &&
+      selectedOpponent === "felipe-cyborg")
+  );
+  const [bookThrow, setBookThrow] = useState<BookThrowFrame | null>(null);
+  const [bookCooling, setBookCooling] = useState(false);
+  const isGrandFinal = isGrandCampaign
     && storyIndex === GRAND_FINAL_ENCOUNTER_INDEX && selectedOpponent === "superintelligence";
   const [grandStrike, setGrandStrike] = useState<GrandFinalStrike | null>(null);
   const grandWindup = useRef(false);
@@ -7127,6 +7154,8 @@ export default function Home() {
     comboRef.current = { count: 0, lastHit: 0 };
     if (comboTimer.current) window.clearTimeout(comboTimer.current);
     cooldowns.current = {};
+    setBookThrow(null);
+    setBookCooling(false);
     setPhase("playing");
     playTone(196, 0.12, "triangle");
     window.setTimeout(() => playTone(293.7, 0.14, "triangle"), 90);
@@ -7836,8 +7865,81 @@ export default function Home() {
     },260);
   },[addMessage,animate]);
 
+  const throwBook = useCallback(() => {
+    if (!canThrowBook) return true;
+    const game = gameRef.current;
+    const clock = combatClock.current;
+    const now = clock.time;
+    if (game.phase !== "playing" || roundResolved.current || clock.stopped ||
+        playerActionLock.current > now || playerAirborne.current ||
+        (cooldowns.current.conto ?? 0) > now) return false;
+
+    const token = ++attackSequence.current.player;
+    const origin = game.playerPosition + 5;
+    const limit = Math.min(98, origin + BOOK_THROW.range);
+    cooldowns.current.conto = now + BOOK_THROW.cooldown;
+    playerActionLock.current = now + FELIPE_BOOK_POSE_MS;
+    lastPlayerAttack.current = now;
+    guardRef.current = false;
+    setPlayerGuarding(false);
+    animate("player", "attack-book", FELIPE_BOOK_POSE_MS);
+    setBookCooling(true);
+    setBookThrow({ stage: "windup", x: origin, progress: 0 });
+    setMoveTitle(BOOK_THROW.label);
+    setConcept("Cada conto de Histórias que Pensam parte de uma situação para abrir uma pergunta filosófica.");
+    clock.schedule(() => setBookCooling(false), BOOK_THROW.cooldown);
+
+    clock.schedule(() => {
+      if (gameRef.current.phase !== "playing" || roundResolved.current || attackSequence.current.player !== token) {
+        setBookThrow(null);
+        return;
+      }
+      playTone(340, .085, "triangle");
+      const launchedAt = clock.time;
+      let previousX = origin;
+      const advance = () => {
+        const current = gameRef.current;
+        if (current.phase !== "playing" || roundResolved.current) return;
+        const x = Math.min(limit, origin + (clock.time - launchedAt) * BOOK_THROW.speed);
+        const target = current.enemyPosition;
+        const halfWidth = 4 * fighterContactGeometry(selectedOpponent).scale;
+        const touches = x >= target - halfWidth && previousX <= target + halfWidth;
+        if (touches && !enemyAirborne.current && clock.time >= confuciusInvulnerableUntil.current.enemy) {
+          const blocked = enemyGuardRef.current;
+          const damage = blocked ? BOOK_THROW.guardDamage : BOOK_THROW.damage;
+          current.enemyCoherence = Math.max(0, current.enemyCoherence - damage);
+          current.logos = Math.min(100, current.logos + BOOK_THROW.meter);
+          setEnemyCoherence(current.enemyCoherence);
+          setLogos(current.logos);
+          setBookThrow({ stage: "impact", x: Math.max(x, target - 2), progress: 1, blocked });
+          effectsAudio.current?.play("punch", { gain: blocked ? .3 : .65 });
+          addMessage("enemy", blocked ? `BLOQUEIO · −${damage}` : `−${damage} COERÊNCIA`, "damage");
+          if (blocked) {
+            enemyGuardRef.current = false;
+            setEnemyGuarding(false);
+          }
+          if (!isGrandFinal || !grandWindup.current) impactFeedback("enemy", blocked, false);
+          clock.schedule(() => setBookThrow(null), 470);
+          finishByCoherence(current.playerCoherence, current.enemyCoherence);
+          return;
+        }
+        if (x >= limit) {
+          setBookThrow(null);
+          addMessage("enemy", "SEM CONTATO", "miss");
+          return;
+        }
+        setBookThrow({ stage: "flight", x, progress: (x - origin) / (limit - origin) });
+        previousX = x;
+        clock.schedule(advance, 16);
+      };
+      advance();
+    }, FELIPE_BOOK_RELEASE_MS);
+    return true;
+  }, [addMessage, animate, canThrowBook, finishByCoherence, impactFeedback, isGrandFinal, playTone, selectedOpponent]);
+
   const performMove = useCallback(
-    (moveName: MoveName) => {
+    (moveName: PlayerCombatMove) => {
+      if (moveName === "conto") return throwBook();
       const game = gameRef.current;
       if (game.phase !== "playing" || roundResolved.current) return false;
       const move = FIGHTER_MOVES[selectedFighter][moveName];
@@ -8106,6 +8208,7 @@ export default function Home() {
     [
       addMessage,
       animate,
+      throwBook,
       finishByCoherence,
       bindSovereignPact,
       breakRousseauChains,
@@ -8335,7 +8438,7 @@ export default function Home() {
           return;
         }
       }
-      if (phase !== "playing" || !(key in ATTACK_KEYS || ["a", "d", "w", "s"].includes(key))) return;
+      if ((key === "b" && !canThrowBook) || phase !== "playing" || !(key in ATTACK_KEYS || ["a", "d", "w", "s"].includes(key))) return;
       if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable=true], .audio-controls")) return;
       event.preventDefault();
       if (keysPressed.current[key]) return;
@@ -8369,6 +8472,7 @@ export default function Home() {
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [
+    canThrowBook,
     confirmSelection,
     guard,
     jump,
@@ -8386,7 +8490,7 @@ export default function Home() {
     undoPlayerSelection,
   ]);
 
-  const queueMove = useCallback((move: MoveName) => {
+  const queueMove = useCallback((move: PlayerCombatMove) => {
     if (!pausedRef.current && gameRef.current.phase === "playing") inputBuffer.current.push(move, performance.now());
   }, []);
 
@@ -8401,6 +8505,8 @@ export default function Home() {
       combatClock.current.stopped = 0;
       grandWindup.current = false;
       setGrandStrike(null);
+      if (phase !== "finishing") setBookThrow(null);
+      setBookCooling(false);
       setHitstop(false);
       continuousCpuWalk.current=null;
       faithLeaps.current={player:null,enemy:null};
@@ -9242,6 +9348,21 @@ export default function Home() {
         </div>
 
         <div className="battlefield">
+          {bookThrow && (
+            <div aria-hidden="true" className={`felipe-book-throw book-${bookThrow.stage}${bookThrow.blocked ? " book-blocked" : ""}`}
+              style={{ "--book-x": `${bookThrow.x}%`, "--book-arc": `${-Math.sin(bookThrow.progress * Math.PI) * 12}%`,
+                "--book-spin": `${bookThrow.progress * 650}deg` } as CSSProperties}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={BOOK_THROW.cover} alt="" />
+              {bookThrow.stage === "impact" && <>
+                <span className="felipe-book-spread"><b /><b /></span>
+                {Array.from({ length: 7 }, (_, index) => (
+                  <i key={index} style={{ "--page-direction": `${index * 49 - 172}deg`,
+                    "--page-delay": `${index * 13}ms` } as CSSProperties} />
+                ))}
+              </>}
+            </div>
+          )}
           {(playerAction === "special-cosmic-logos" || enemyAction === "special-cosmic-logos") && <div className="marcus-cosmos" aria-hidden="true"><i/><i/><i/><i/></div>}
           {selectedFighter === "marcus" && playerAction === "attack-kick" && <div className="marcus-kick-arc" aria-hidden="true" style={{left:`${playerPosition}%`}} />}
           {opponentFighter === "marcus" && enemyAction === "attack-kick" && <div className="marcus-kick-arc is-enemy" aria-hidden="true" style={{left:`${enemyPosition}%`}} />}
@@ -9351,9 +9472,9 @@ export default function Home() {
               {selectedFighter === "freud" && (playerAction === "idle" || playerAction === "attack-punch") && <FreudCigarSmoke key={`${playerAction}-${attackSequence.current.player}`} action={playerAction} clock={combatClock.current} />}
               {selectedFighter === "hegel" && <HegelSprite action={playerAction} paused={hitstop} jumpMs={jumpDuration.player} clock={combatClock.current} />}
               {selectedFighter === "felipe-cyborg" && <CyborgSprite action={playerAction} sequence={playerAction.startsWith("attack-") || playerAction.startsWith("special-") ? attackSequence.current.player : 0} clock={combatClock.current} />}
-              {selectedFighter === "felipe" && <FelipeSprite paused={hitstop} action={playerAction} staticPose={playerAction === "advance" || playerAction === "retreat" ? "idle" : undefined} />}
+              {selectedFighter === "felipe" && <FelipeSprite injured={isGrandCampaign} paused={hitstop} action={playerAction} staticPose={!isGrandCampaign && (playerAction === "advance" || playerAction === "retreat") ? "idle" : undefined} />}
               {(selectedFighter === "agostinho" || selectedFighter === "felipe" || selectedFighter === "darwin" || selectedFighter === "arendt" || selectedFighter === "wittgenstein" || selectedFighter === "angela-davis" || selectedFighter === "paulo-freire" || selectedFighter === "fanon" || selectedFighter === "krenak" || selectedFighter === "turing" || selectedFighter === "superintelligence") && (
-                <FighterWalk fighter={selectedFighter} paused={hitstop} active={playerAction === "advance" || playerAction === "retreat"} retreat={playerAction === "retreat"} />
+                <FighterWalk fighter={selectedFighter} felipeInjured={isGrandCampaign} paused={hitstop} active={playerAction === "advance" || playerAction === "retreat"} retreat={playerAction === "retreat"} />
               )}
             </div>
             {selectedFighter === "hobbes" && (playerGuarding || playerAction === "guard-hit") && <HobbesShield />}
@@ -11493,16 +11614,18 @@ export default function Home() {
               <strong>{storyEncounter.era}</strong>
             </div>
 
-            <div className="story-cast" aria-hidden="true">
+            <div className={`story-cast ${storySceneKind === "intro" && !isGrandFinal ? "story-intro-cast" : ""}`} aria-hidden="true">
               <div className="story-character story-felipe">
-                <FelipeSprite staticPose={storySceneKind === "outro" ? "victory" : "idle"} />
+                <FelipeSprite injured={isGrandCampaign} staticPose={storySceneKind === "outro" ? "victory" : "idle"}
+                  framing={storySceneKind === "intro" && !isGrandFinal ? "tight" : "combat"} />
               </div>
               {!isGrandFinal && <div className="story-character story-opponent">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={fighterSelectionArt(storyEncounter.opponent as FighterId)}
-                  alt=""
-                />
+                {storySceneKind === "intro" ? (
+                  <FightIntroArt fighter={storyEncounter.opponent as FighterId} alt="" />
+                ) : (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={fighterSelectionArt(storyEncounter.opponent as FighterId)} alt="" />
+                )}
               </div>}
             </div>
 
@@ -11680,11 +11803,7 @@ export default function Home() {
                   dialogue.side === selectedFighter ? "is-speaking" : ""
                 }`}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {selectedFighter === "felipe" ? <FelipeSprite staticPose="idle" /> : <img
-                  src={fighterSelectionArt(selectedFighter)}
-                  alt={playerMeta.name}
-                />}
+                <FightIntroArt fighter={selectedFighter} alt={playerMeta.name} />
                 <span>{playerMeta.name}</span>
               </div>
 
@@ -11695,11 +11814,7 @@ export default function Home() {
                   dialogue.side === opponentFighter ? "is-speaking" : ""
                 }`}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {opponentFighter === "felipe" ? <FelipeSprite staticPose="idle" /> : <img
-                  src={fighterSelectionArt(opponentFighter)}
-                  alt={enemyMeta.name}
-                />}
+                <FightIntroArt fighter={opponentFighter} alt={enemyMeta.name} />
                 <span>{enemyMeta.name}</span>
               </div>
 
@@ -11763,6 +11878,7 @@ export default function Home() {
               <button type="button" aria-pressed={soundOn} onClick={() => setSoundOn(on => !on)}>Som {soundOn ? "ligado" : "desligado"}</button>
               <p>S · Soco　 C · Chute　 D · Defesa　 E · Especial</p>
               <p>Segure o direcional para baixo e toque em S para combo ou E para supremo.</p>
+              {canThrowBook && <p>Livro · Conto de Impacto</p>}
             </section>
           </div> : <>
             <button className="arcade-pause" type="button" aria-label="Pausar luta" onClick={pauseFight}><i /><i /></button>
@@ -11773,6 +11889,9 @@ export default function Home() {
                   if (direction) pressTouchKey(direction < 0 ? "a" : "d", { pointerId });
                 }} />
               <div className="arcade-actions" role="group" aria-label="Ações de combate">
+                {canThrowBook && <CombatButton className="arcade-book" shortcut="B" label={BOOK_THROW.label}
+                  touchLabel="Livro" holdWithMouse disabled={bookCooling}
+                  onActivate={() => queueMove("conto")} onTouchPress={() => queueMove("conto")} />}
                 <CombatButton className="arcade-punch" shortcut={shifted ? "I" : "J"} label={shifted ? "Combo" : "Soco"} touchLabel={shifted ? "Combo" : "S"} holdWithMouse
                   onActivate={() => queueMove(shiftRef.current ? "ideias" : "dialetica")} onTouchPress={() => queueMove(shiftRef.current ? "ideias" : "dialetica")} />
                 <CombatButton className="arcade-kick" shortcut="K" label="Chute" touchLabel="C" holdWithMouse
@@ -11822,7 +11941,7 @@ export default function Home() {
 
             <div className={`ending-fighter ending-${matchWinner} is-winner`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {matchWinner === "felipe" ? <FelipeSprite staticPose="victory" framing="tight" /> : <img
+              {matchWinner === "felipe" ? <FelipeSprite staticPose="victory" framing="tight" injured={isGrandCampaign} /> : <img
                 src={isGrandFinal ? GRAND_FINAL_SPRITE : fighterVictoryArt(matchWinner)}
                 alt={`${FIGHTERS[matchWinner].name} vencedor`}
               />}
@@ -11833,7 +11952,7 @@ export default function Home() {
 
             <div className={`ending-fighter ending-${matchLoser} is-loser`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {matchLoser === "felipe" ? <FelipeSprite staticPose="idle" framing="tight" /> : <img
+              {matchLoser === "felipe" ? <FelipeSprite injured={isGrandCampaign} staticPose="idle" framing="tight" /> : <img
                 src={isGrandFinal ? GRAND_FINAL_SPRITE : fighterSelectionArt(matchLoser)}
                 alt={`${FIGHTERS[matchLoser].name} derrotado`}
               />}
@@ -11980,6 +12099,9 @@ export default function Home() {
         >
           <span className="control-title">GOLPES FILOSÓFICOS</span>
           <div className="button-row">
+            {canThrowBook && <CombatButton className="book-move-button" shortcut="B" label={BOOK_THROW.label}
+              touchLabel="Livro" disabled={bookCooling}
+              onActivate={() => queueMove("conto")} onTouchPress={() => queueMove("conto")} />}
             {(Object.keys(playerMoves) as MoveName[]).map((moveName) => {
               const move = playerMoves[moveName];
               const isSpecial =

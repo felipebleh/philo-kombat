@@ -24,7 +24,7 @@ let source=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
 // state host. No combat logic is copied into the tests.
 const start=source.indexOf('export default function Home()');
 const stop=source.indexOf('\n  const opponentFighter = selectedOpponent;', start);
-source=source.slice(0,stop)+`\n return {resetGame,performMove,movePlayer,jump,guard,impactFeedback,queueMove,pressTouchKey,releaseTouchKey,pausedRef,gameRef,combatClock,inputBuffer,keysPressed,playerActionLock,enemyActionLock,enemyGuardRef,roundResolved,pactUntil,bindSovereignPact};\n}\n globalThis.controller = Home();`;
+source=source.slice(0,stop)+`\n return {resetGame,performMove,movePlayer,jump,guard,impactFeedback,queueMove,pressTouchKey,releaseTouchKey,pausedRef,gameRef,combatClock,inputBuffer,keysPressed,playerActionLock,enemyActionLock,enemyGuardRef,enemyAirborne,roundResolved,pactUntil,bindSovereignPact};\n}\n globalThis.controller = Home();`;
 const ast=ts.createSourceFile("page.tsx",source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 const imports=ast.statements.filter(ts.isImportDeclaration);
 for(const node of imports.reverse())source=source.slice(0,node.getFullStart())+source.slice(node.end);
@@ -1083,4 +1083,45 @@ test("punches, twin lasers and core beam use fixed lanes and reset with the roun
   boss.step(900);
   assert.equal(boss.state.get("grandStrike"), null);
   assert.equal(boss.state.get("enemyLogos"), 0);
+});
+
+
+test("Conto de Impacto debuts against Felipe das Trevas and stays exclusive to Felipe's late campaign", () => {
+  const finale = harness("story", "felipe", "felipe-cyborg", "doctor", story.DOCTOR_FINAL_ENCOUNTER_INDEX);
+  finale.position(20, 52);
+  finale.key("b");
+  finale.step(30);
+  assert.equal(finale.state.get("bookThrow").stage, "windup");
+  assert.equal(finale.state.get("playerAction"), "attack-book");
+  finale.step(600);
+  assert.equal(finale.state.get("enemyCoherence"), 91);
+  assert.equal(finale.state.get("logos"), 12);
+  assert.equal(finale.c.performMove("conto"), false);
+  finale.step(1400);
+  assert.equal(finale.c.performMove("conto"), true);
+
+  for (const [mode, campaign, enemy] of [["story","disciple","socrates"], ["story","doctor","freud"], ["versus","grand","amenemope"]]) {
+    const other = harness(mode, "felipe", enemy, campaign);
+    other.key("b");
+    other.step(650);
+    assert.equal(other.state.get("bookThrow"), null);
+    assert.equal(other.state.get("enemyCoherence"), 100);
+  }
+});
+
+test("Conto de Impacto travels, can be guarded or jumped, and expires outside its range", () => {
+  for (const [defense, position, expected] of [["guard", 54, 97], ["jump", 54, 100], ["distance", 78, 100]]) {
+    const h = harness("story","felipe","amenemope","grand");
+    h.position(14, position);
+    h.c.enemyGuardRef.current = defense === "guard";
+    h.c.enemyAirborne.current = defense === "jump";
+    h.c.queueMove("conto");
+    h.step(390);
+    assert.equal(h.state.get("bookThrow").stage, "flight");
+    assert.equal(h.state.get("enemyCoherence"), 100);
+    h.step(480);
+    assert.equal(h.state.get("enemyCoherence"), expected);
+    h.step(550);
+    assert.equal(h.state.get("bookThrow"), null);
+  }
 });

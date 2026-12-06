@@ -1,5 +1,7 @@
 // One animation clock for poses, contact frames and recovery, on either side.
 export const FELIPE_WALK_DURATION = 640;
+export const FELIPE_BOOK_RELEASE_MS = 300;
+export const FELIPE_BOOK_POSE_MS = 670;
 export const FELIPE_TIMING = {
   dialetica: { duration: 560, impact: 220 },
   caverna: { duration: 680, impact: 310 },
@@ -55,6 +57,7 @@ export function felipePose(action: string, elapsed: number, variant = 0): Felipe
     case "hit": return t < 260 ? "hit" : t < 370 ? "windup" : "idle";
     case "knocked-out": return t < 180 ? "hit" : "fallen";
     case "recover": return t < 420 ? "rise" : "idle";
+    case "attack-book": return t < FELIPE_BOOK_RELEASE_MS ? "windup" : t < FELIPE_BOOK_POSE_MS ? "cast" : "idle";
     case "special-doubt": return t < 240 ? "windup" : t < 1260 ? "cast" : "idle";
     case "special-thinker": return t < 170 ? "guard" : t < 1580 ? "thinker" : t < 1780 ? "rise" : "idle";
     case "victory": return "victory";

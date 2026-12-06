@@ -575,3 +575,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .rotate-hint-phone { animation: none; }
 }
+
+.arcade-actions .arcade-book {
+  left: calc(-1 * (var(--action-size) + 7px));
+  top: calc(var(--action-size) * .5 + 5px);
+  background: #6b4194ef;
+  font-size: clamp(11px, 2.7vmin, 15px);
+}

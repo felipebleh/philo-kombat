@@ -25,7 +25,7 @@
 .fighter-felipe-cyborg.impact-flash>.fighter-sprite{filter:brightness(1.25) contrast(1.03)!important;}
 .select-overlay.select-felipe-cyborg{background:linear-gradient(90deg,#071018e0,#24101e55,#071018db),url('/game/arena-felipe-dystopia-v1.webp') center/cover;}
 .showcase-felipe-cyborg .fighter-biography,.versus-felipe-cyborg .versus-panel-biography{border-left-color:#e45d68;}
-.dialogue-felipe-cyborg img,.ending-felipe-cyborg img{object-fit:contain;object-position:center bottom;}
+.ending-felipe-cyborg img{object-fit:contain;object-position:center bottom;}
 .dialogue-felipe-cyborg>span{color:#ff9da7;}
 .portrait-felipe-cyborg img{object-fit:cover;}
 .cyborg-special{position:absolute;inset:0;z-index:17;pointer-events:none;}
