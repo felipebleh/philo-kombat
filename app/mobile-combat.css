@@ -484,27 +484,39 @@ body {
 .pad-down { bottom: 7%; left: 43%; rotate: 180deg; }
 .pad-left { left: 6%; top: 44.5%; rotate: -90deg; }
 .pad-right { right: 6%; top: 44.5%; rotate: 90deg; }
+.virtual-pad.is-defending { border-color: #8be1b0; background: #245842a6; }
+.virtual-pad.is-defending .pad-down { background: #afffcd; }
 .virtual-pad b { width: 32%; height: 32%; left: 50%; top: 50%; border-radius: 50%; background: #e0e4f095; }
 .arcade-actions {
   position: absolute;
-  right: var(--edge); bottom: var(--edge);
-  width: calc(var(--action-size) * 2 + 9px);
-  height: calc(var(--action-size) * 2.5 + 10px);
+  right: var(--edge);
+  bottom: var(--edge);
+  display: grid;
+  grid-template-columns: repeat(3, var(--action-size));
+  grid-template-areas: "punch kick combo" "book special-one special-two";
+  gap: clamp(4px, 1.3vmin, 9px);
 }
 .arcade-actions button {
-  position: absolute;
-  display: grid; place-items: center;
-  width: var(--action-size); height: var(--action-size);
-  color: white; font: 800 clamp(16px, 5vmin, 24px)/1 system-ui, sans-serif;
-  border: 2px solid #fff9; border-radius: 100%;
-  text-shadow: 0 1px 4px #000a; box-shadow: 0 2px 6px #0005;
+  display: grid;
+  place-items: center;
+  width: var(--action-size);
+  height: var(--action-size);
+  padding: 0;
+  color: white;
+  font: 800 clamp(10px, 3.5vmin, 16px)/1 system-ui, sans-serif;
+  border: 2px solid #fff9;
+  border-radius: 50%;
+  text-shadow: 0 1px 4px #000a;
+  box-shadow: 0 2px 6px #0005;
 }
 .arcade-actions button > :not(.combat-touch-label) { display: none; }
-.arcade-punch { left: 0; top: calc(var(--action-size) * .5 + 5px); background: #aa363dd6; }
-.arcade-kick { right: 0; top: 0; background: #ae712ad9; }
-.arcade-special { right: 0; top: calc(var(--action-size) + 7px); background: #3766a4e0; }
-.arcade-guard { left: 0; bottom: 0; background: #3b795be0; }
-.arcade-actions button:active:not(:disabled), .arcade-actions .guard-active { border-color: white; filter: brightness(1.4); }
+.arcade-punch { grid-area: punch; background: #aa363dd6; }
+.arcade-kick { grid-area: kick; background: #ae712ad9; }
+.arcade-combo { grid-area: combo; background: #3b795be0; }
+.arcade-book { grid-area: book; background: #6b4194ef; }
+.arcade-special-one { grid-area: special-one; background: #3766a4e0; }
+.arcade-special-two { grid-area: special-two; background: #663c95ee; }
+.arcade-actions button:active:not(:disabled) { border-color: white; filter: brightness(1.4); }
 .arcade-actions button:disabled { opacity: .68; }
 .arcade-pause {
   position: absolute; z-index: 125;
@@ -574,11 +586,4 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .rotate-hint-phone { animation: none; }
-}
-
-.arcade-actions .arcade-book {
-  left: calc(-1 * (var(--action-size) + 7px));
-  top: calc(var(--action-size) * .5 + 5px);
-  background: #6b4194ef;
-  font-size: clamp(11px, 2.7vmin, 15px);
 }

@@ -24,7 +24,7 @@ let source=await readFile(new URL("../app/page.tsx",import.meta.url),"utf8");
 // state host. No combat logic is copied into the tests.
 const start=source.indexOf('export default function Home()');
 const stop=source.indexOf('\n  const opponentFighter = selectedOpponent;', start);
-source=source.slice(0,stop)+`\n return {resetGame,performMove,movePlayer,jump,guard,impactFeedback,queueMove,pressTouchKey,releaseTouchKey,pausedRef,gameRef,combatClock,inputBuffer,keysPressed,playerActionLock,enemyActionLock,enemyGuardRef,enemyAirborne,roundResolved,pactUntil,bindSovereignPact};\n}\n globalThis.controller = Home();`;
+source=source.slice(0,stop)+`\n return {resetGame,performMove,movePlayer,jump,guard,impactFeedback,queueMove,pressTouchKey,releaseTouchKey,changeMobileDirection,pausedRef,gameRef,combatClock,inputBuffer,keysPressed,playerActionLock,enemyActionLock,enemyGuardRef,enemyAirborne,roundResolved,pactUntil,bindSovereignPact};\n}\n globalThis.controller = Home();`;
 const ast=ts.createSourceFile("page.tsx",source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 const imports=ast.statements.filter(ts.isImportDeclaration);
 for(const node of imports.reverse())source=source.slice(0,node.getFullStart())+source.slice(node.end);
@@ -115,6 +115,26 @@ test("touch movement repeats while held and shares the attack buffer in Versus a
     h.step(300);
     assert.equal(h.state.get("playerPosition"), position);
   }
+});
+
+test("the mobile pad transitions between movement and held defense on the same pointer", () => {
+  const h = harness("story", "felipe");
+  const direction = h.c.changeMobileDirection;
+  direction("d", 4);
+  h.step(140);
+  const position = h.state.get("playerPosition");
+  direction("s", 4);
+  h.step(850);
+  assert.equal(h.state.get("playerGuarding"), true);
+  assert.equal(h.state.get("playerPosition"), position);
+  direction("a", 4);
+  h.step(140);
+  assert.equal(h.state.get("playerGuarding"), false);
+  assert.ok(h.state.get("playerPosition") < position);
+  direction(null, 4);
+  const stoppedAt = h.state.get("playerPosition");
+  h.step(140);
+  assert.equal(h.state.get("playerPosition"), stoppedAt);
 });
 
 test("defense stays held until the last input releases and clears if the window loses focus", () => {

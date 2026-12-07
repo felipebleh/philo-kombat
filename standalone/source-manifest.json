@@ -91,12 +91,13 @@
     "app/galileo-animation.ts": "cd2dac9ab4ab8adcc7c8cb1c92469c2ba5305ec6796571cfd87a9ba27517a372",
     "app/galileo-sprite.tsx": "e7a050e2bc2d3b64dbfc9d5191e802d5cd8c94c938d42e6191e876df2894e86a",
     "app/globals.css": "13718815793bf05b36966800bc47d106ad789f5405a0dc27635d267448d7c081",
+    "app/grand-credits.tsx": "76bca12ef99cf393e92ae16c182442f8531670a19c122ff90256278802166ec5",
     "app/grand-epilogue.css": "28985f0f5fa9006134ada586cb1549a88f52679bcbf838378fc779c227f47d91",
     "app/grand-epilogue.tsx": "5239f829f2f8cfa47a6a6be098a859c5fd94e6a52720a3a54d01c4439b05882a",
     "app/grand-final-scene.tsx": "74e8f63870fae31f40b7def12922c539fbddfecdf3d9279550e58228b19b1212",
     "app/grand-final.css": "2ef69f914ae97965d5561aa7c76221c6b76b51e3eb052994423b038419c4347b",
     "app/grand-final.ts": "bfd3a01efe29ef79f25ecb843ee9c00a66adffcfb57d50f116a2bec467077362",
-    "app/grand-story.css": "f8e12f626e063b036468dda202cb13ed452662baafc5a9232f46d3213bb0cbaa",
+    "app/grand-story.css": "17c01536f29f0ce0e4296c54bc3391d358a5a048da0bdab77971755566d1c237",
     "app/grand-story.mjs": "087835bd8445431d964b1b76c74cbdc3b404c705e13a37e2158de33a485e7128",
     "app/hegel-animation.ts": "891a5b9bdac49e83793cd63de757c3b2829f2d7f478dbc38c3a8568587ef9d2e",
     "app/hegel-identity.ts": "e110dab04e2e8cee468ed49b5435215d2b86f1587ceb7acfc02a396ab7f83d30",
@@ -123,10 +124,10 @@
     "app/marcus-frame-data.json": "cb1e7a915fced651689729e23ec099461882c5385b1948605c112fe97643f82e",
     "app/marcus-sprite.tsx": "e2d7c1b5205e4c01f0745e1890a0cf020799365844181c488a948d351fd861bc",
     "app/marx.css": "64fcd10f0f954fb93fa7ad24d1283d852a5f1a2c7b0499820e9039cb2e55ee43",
-    "app/mobile-combat.css": "c269aa933d66e3d37442af305ca8dc1a68ab7deccd2a4c6efe6f0395f64c887b",
+    "app/mobile-combat.css": "e93752d28b8ad44e3357f9610e832615b85048300249745113afc0f3b6b553e1",
     "app/olympe-motion-sprite.tsx": "09f7cba50aee599270487e53f62bac8fb6ed050c827622cdd46be46c72e10fda",
     "app/olympe-walk-mesh.ts": "a71f08ecde5ac689fcf157ac44feac2c75af28ccbd6569656cd618dadc187c2e",
-    "app/page.tsx": "49a5437104d5f4f9385d5a8d2699de94fc11e7bbe673484bba71eabce4d1e9ca",
+    "app/page.tsx": "d3df3e8f1af05ffd8684c739b31999606a851481d060cd24ccfe85d8ebed1bdd",
     "app/paulo-freire-walk-mesh.ts": "8d8441a8f84d33f63c2a070011cad3435e7742559d3c6c984d6ca48815abfaf3",
     "app/paulo-freire.css": "7287eb936587ca3840abb185ed76b9e3aaa344385900cd81581097a1755cdd9a",
     "app/plato.css": "28e3159c72158ec290d0068fb51ccbefccea4e541a5d0d6ec5b5227dd33d9b36",
@@ -1022,6 +1023,7 @@
     "public/game/wittgenstein-silence-v2.webp": "c002f3bf7f3cc6bfea78a82e34a534f2f2e14dc7ecce1f0cc766cbba458e2c90",
     "public/globe.svg": "b614b9bf183925957661ac851498fe1d8029fd43a62fbfed86f9e2624a57e7cf",
     "public/window.svg": "644768c4aaeb4767bce293344eeb0c125fb804a94d801440424072202d85e3a1",
-    "app/mobile-pad.tsx": "e239cfc9e76a36a8016e42e1e2af99ae9d5f3f2ba59001f5ca906cde591dc39e"
+    "app/mobile-pad.tsx": "9aea04ebfd9919c294f0f4afbff8a8f829c20791d0a72b86127e888699a0fc74",
+    "public/game/philo-kombat-creditos.mp4": "6e16ecbb974daf84f8880ee2c52354ad7d2bbbfeeeaa15f60810b6ee2b91a8d7"
   }
 }

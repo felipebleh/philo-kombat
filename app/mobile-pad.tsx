@@ -1,12 +1,13 @@
 import { useRef, useState, type PointerEvent } from "react";
 
-export function MobilePad({ onHorizontal, onJump, onShift }: {
-  onHorizontal: (direction: -1 | 0 | 1, pointerId: number) => void;
+export function MobilePad({ onDirection, onJump, defending }: {
+  onDirection: (key: "a" | "d" | "s" | null, pointerId: number) => void;
   onJump: () => void;
-  onShift: (active: boolean) => void;
+  defending: boolean;
 }) {
   const pointer = useRef<number | null>(null);
-  const axes = useRef({ x: 0, y: 0 });
+  const direction = useRef<"a" | "d" | "s" | null>(null);
+  const pointingUp = useRef(false);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   function update(event: PointerEvent<HTMLDivElement>) {
     if (pointer.current !== event.pointerId) return;
@@ -15,24 +16,25 @@ export function MobilePad({ onHorizontal, onJump, onShift }: {
     const y = (event.clientY - rect.top) / rect.height * 2 - 1;
     const magnitude = Math.max(1, Math.hypot(x, y));
     setKnob({ x: x / magnitude, y: y / magnitude });
-    const horizontal = x < -.27 ? -1 : x > .27 ? 1 : 0;
-    const vertical = y < -.38 ? -1 : y > .38 ? 1 : 0;
-    if (horizontal !== axes.current.x) onHorizontal(horizontal, event.pointerId);
-    if (vertical !== axes.current.y) {
-      if (vertical === -1) onJump();
-      onShift(vertical === 1);
+    const nextDirection = y > .38 ? "s" : x < -.27 ? "a" : x > .27 ? "d" : null;
+    if (direction.current !== nextDirection) {
+      direction.current = nextDirection;
+      onDirection(nextDirection, event.pointerId);
     }
-    axes.current = { x: horizontal, y: vertical };
+    const up = y < -.38;
+    if (up && !pointingUp.current) onJump();
+    pointingUp.current = up;
   }
   function release(event: PointerEvent<HTMLDivElement>) {
     if (pointer.current !== event.pointerId) return;
     pointer.current = null;
-    axes.current = { x: 0, y: 0 };
-    onHorizontal(0, event.pointerId);
-    onShift(false);
+    direction.current = null;
+    pointingUp.current = false;
+    onDirection(null, event.pointerId);
     setKnob({ x: 0, y: 0 });
   }
-  return <div className="virtual-pad" role="group" aria-label="Direcional: mover, saltar e alternar golpes"
+  return <div className={`virtual-pad${defending ? " is-defending" : ""}`} role="group"
+    aria-label="Direcional: esquerda e direita movem, cima salta, segure para baixo para defender"
     onPointerDown={event => {
       if (event.button !== 0 || pointer.current !== null) return;
       event.preventDefault();

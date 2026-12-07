@@ -207,6 +207,9 @@ test("a campanha inteira usa o motor existente e só libera a luta final após c
   assert.equal(context.phase, "grand-epilogue");
   assert.equal(entries.get(GRAND_COMPLETE_KEY), "1");
   callback("showGrandCredits")();
+  assert.equal(context.phase, "grand-credits");
+  await access(new URL("../public/game/philo-kombat-creditos.mp4", import.meta.url));
+  callback("finishGrandCredits")();
   assert.equal(context.phase, "grand-complete");
   assert.equal(entries.has(GRAND_STORAGE_KEY), false);
   assert.equal(entries.get("philo-kombat:story:disciple"), "4");
@@ -267,6 +270,7 @@ test("armazenamento inválido ou indisponível não quebra progresso nem desbloq
 
 test("abertura preserva a ameaça e a conclusão toca aplausos sem antecipar outras campanhas", () => {
   assert.equal(soundtrackForPhase("story-intro", "story", "felipe", "amenemope", "intro", "waiting", "grand"), SOUNDTRACK.boss);
+  assert.equal(soundtrackForPhase("grand-credits", "story", "felipe", "superintelligence"), null);
   assert.equal(soundtrackForPhase("grand-complete", "story", "felipe", "superintelligence"), SOUNDTRACK.applause);
   assert.equal(soundtrackForPhase("story-intro", "story", "felipe", "homero", "intro", "waiting", "doctor"), SOUNDTRACK.preFight);
   assert.deepEqual(storyImagePreloadUrls({mode:"story",phase:"story-intro",campaign:"grand"}), GRAND_INTRO_SCENES.slice(0, 2).map(s => s.image));

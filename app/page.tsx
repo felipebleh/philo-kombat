@@ -80,6 +80,7 @@ import { GrandFinalAtmosphere, GrandFinalAttack, GrandFinalBody, GrandFinalBridg
 import { StoryEnding, type EndingAudioStage } from "./story-ending-scene";
 import { DoctorEnding } from "./doctor-ending-scene";
 import { GrandEpilogue } from "./grand-epilogue";
+import { GrandCredits } from "./grand-credits";
 import { readDoctorUnlocked, unlockDoctor } from "./story-ending.mjs";
 import { StoryQuizTerminal } from "./story-quiz-terminal";
 import { createStoryQuiz, answerStoryQuiz, advanceStoryQuiz, quizRecoveryIndex, nextEncounterAfterReview, QUIZ_RECOVERY_KEY, FINAL_ENCOUNTER_INDEX } from "./story-quiz.mjs";
@@ -115,6 +116,7 @@ type Phase =
   | "story-complete"
   | "doctor-complete"
   | "grand-epilogue"
+  | "grand-credits"
   | "grand-complete"
   | "doctor-checkpoint"
   | "select"
@@ -6604,8 +6606,6 @@ export default function Home() {
   const desktopBout = !isMobileLayout && ["playing", "finishing", "round-won", "round-lost", "draw", "won", "lost"].includes(phase);
   const pausedRef = useRef(false);
   const [paused, setPaused] = useState(false);
-  const [shifted, setShifted] = useState(false);
-  const shiftRef = useRef(false);
   const gameShell = useRef<HTMLElement>(null);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -7080,8 +7080,6 @@ export default function Home() {
   const resetGame = useCallback((preserveRoundMeter = false) => {
     pausedRef.current = false;
     setPaused(false);
-    shiftRef.current = false;
-    setShifted(false);
     const carriedPlayer=preserveRoundMeter && selectedFighter === "beauvoir" ? Math.floor(gameRef.current.logos*.5) : 0;
     const carriedEnemy=preserveRoundMeter && selectedOpponent === "beauvoir" ? Math.floor(gameRef.current.enemyLogos*.5) : 0;
     setBeauvoirImpact(null);setFreireImpact(null);setFanonImpact(null);setFanonQuake(false);
@@ -7487,6 +7485,10 @@ export default function Home() {
   }, []);
 
   const showGrandCredits = useCallback(() => {
+    setPhase("grand-credits");
+  }, []);
+
+  const finishGrandCredits = useCallback(() => {
     setEndingAudioStage("celebration");
     setPhase("grand-complete");
   }, []);
@@ -8350,6 +8352,12 @@ export default function Home() {
     releaseCombatKey(key);
   };
 
+  const changeMobileDirection = (key: "a" | "d" | "s" | null, pointerId: number) => {
+    const pointer = { pointerId };
+    releaseTouchKey(pointer);
+    if (key) pressTouchKey(key, pointer);
+  };
+
   useEffect(() => {
     const urls = storyImagePreloadUrls({
       mode: gameMode,
@@ -9045,10 +9053,6 @@ export default function Home() {
     phase === "won" ? selectedFighter : opponentFighter;
   const matchLoser: FighterId =
     matchWinner === selectedFighter ? opponentFighter : selectedFighter;
-  function changeShift(active: boolean) {
-    shiftRef.current = active;
-    setShifted(active);
-  }
   function pauseFight() {
     if (gameRef.current.phase !== "playing" || roundResolved.current) return;
     pausedRef.current = true;
@@ -9059,7 +9063,6 @@ export default function Home() {
     inputBuffer.current.clear();
     releaseCombatKey("s");
     releaseCombatKey("a");
-    changeShift(false);
   }
   const resumeFight = () => {
     pausedRef.current = false;
@@ -11876,31 +11879,31 @@ export default function Home() {
               <h2>Luta pausada</h2>
               <button type="button" autoFocus onClick={resumeFight}>Continuar luta</button>
               <button type="button" aria-pressed={soundOn} onClick={() => setSoundOn(on => !on)}>Som {soundOn ? "ligado" : "desligado"}</button>
-              <p>S · Soco　 C · Chute　 D · Defesa　 E · Especial</p>
-              <p>Segure o direcional para baixo e toque em S para combo ou E para supremo.</p>
+              <p>Segure o direcional para baixo para defender. Use o botão Combo para encadear golpes.</p>
+              <p>Com 100% de {playerMeta.meter}, toque em Esp. 1 ou Esp. 2. Cada especial consome a barra inteira.</p>
               {canThrowBook && <p>Livro · Conto de Impacto</p>}
             </section>
           </div> : <>
             <button className="arcade-pause" type="button" aria-label="Pausar luta" onClick={pauseFight}><i /><i /></button>
             <div className="arcade-input" onContextMenu={event => event.preventDefault()}>
-              <MobilePad onJump={() => { jumpRequested.current = true; }} onShift={changeShift}
-                onHorizontal={(direction, pointerId) => {
-                  releaseTouchKey({ pointerId });
-                  if (direction) pressTouchKey(direction < 0 ? "a" : "d", { pointerId });
-                }} />
+              <MobilePad onJump={() => { jumpRequested.current = true; }}
+                onDirection={changeMobileDirection} defending={playerGuarding} />
               <div className="arcade-actions" role="group" aria-label="Ações de combate">
+                <CombatButton className="arcade-punch" shortcut="J" label="Soco" touchLabel="Soco" holdWithMouse
+                  onActivate={() => queueMove("dialetica")} onTouchPress={() => queueMove("dialetica")} />
+                <CombatButton className="arcade-kick" shortcut="K" label="Chute" touchLabel="Chute" holdWithMouse
+                  onActivate={() => queueMove("caverna")} onTouchPress={() => queueMove("caverna")} />
+                <CombatButton className="arcade-combo" shortcut="I" label="Combo" touchLabel="Combo" holdWithMouse
+                  onActivate={() => queueMove("ideias")} onTouchPress={() => queueMove("ideias")} />
                 {canThrowBook && <CombatButton className="arcade-book" shortcut="B" label={BOOK_THROW.label}
                   touchLabel="Livro" holdWithMouse disabled={bookCooling}
                   onActivate={() => queueMove("conto")} onTouchPress={() => queueMove("conto")} />}
-                <CombatButton className="arcade-punch" shortcut={shifted ? "I" : "J"} label={shifted ? "Combo" : "Soco"} touchLabel={shifted ? "Combo" : "S"} holdWithMouse
-                  onActivate={() => queueMove(shiftRef.current ? "ideias" : "dialetica")} onTouchPress={() => queueMove(shiftRef.current ? "ideias" : "dialetica")} />
-                <CombatButton className="arcade-kick" shortcut="K" label="Chute" touchLabel="C" holdWithMouse
-                  onActivate={() => queueMove("caverna")} onTouchPress={() => queueMove("caverna")} />
-                <CombatButton className={`arcade-guard ${playerGuarding ? "guard-active" : ""}`} shortcut="S" label="Defesa" touchLabel="D" holdWithMouse
-                  onActivate={guard} onTouchPress={event => pressTouchKey("s", event)} onTouchRelease={releaseTouchKey} />
-                <CombatButton className="arcade-special" shortcut={shifted ? "U" : "L"} label={shifted ? "Supremo" : "Especial"} touchLabel={shifted ? "Sup." : "E"} holdWithMouse
-                  disabled={logos < 100 || silenced.player} onActivate={() => queueMove(shiftRef.current ? "transcender" : "especial")}
-                  onTouchPress={() => queueMove(shiftRef.current ? "transcender" : "especial")} />
+                <CombatButton className="arcade-special-one" shortcut="L" label={`Especial 1: ${playerMoves.especial.label}`} touchLabel="Esp. 1" holdWithMouse
+                  disabled={logos < 100 || silenced.player} onActivate={() => queueMove("especial")}
+                  onTouchPress={() => queueMove("especial")} />
+                <CombatButton className="arcade-special-two" shortcut="U" label={`Especial 2: ${playerMoves.transcender.label}`} touchLabel="Esp. 2" holdWithMouse
+                  disabled={logos < 100 || silenced.player} onActivate={() => queueMove("transcender")}
+                  onTouchPress={() => queueMove("transcender")} />
               </div>
             </div>
           </>
@@ -12001,6 +12004,10 @@ export default function Home() {
           <GrandEpilogue onFinish={showGrandCredits} onAudioStageChange={setEndingAudioStage} />
         )}
 
+        {phase === "grand-credits" && (
+          <GrandCredits soundOn={soundOn} volume={volume} onFinish={finishGrandCredits} />
+        )}
+
         {phase === "grand-complete" && (
           <section className="grand-ending" role="dialog" aria-labelledby="grand-ending-title">
             <div className="grand-ending-copy">
@@ -12020,6 +12027,7 @@ export default function Home() {
               ))}
             </div>
             <div className="grand-ending-actions">
+              <button type="button" onClick={showGrandCredits}>REVER CRÉDITOS</button>
               <button type="button" onClick={() => setPhase("story-tier-select")}>VOLTAR AOS NÍVEIS</button>
               <button type="button" onClick={() => startGrandCampaign()}>JOGAR NOVAMENTE</button>
             </div>
@@ -12110,8 +12118,8 @@ export default function Home() {
               return (
                 <CombatButton
                   key={moveName}
-                  shortcut={move.key}
-                  label={move.label}
+                  shortcut={moveName === "transcender" ? "U" : move.key}
+                  label={moveName === "transcender" ? `Especial 2 · ${move.label}` : move.label}
                   touchLabel={TOUCH_MOVE_LABELS[moveName]}
                   holdWithMouse={isMobileLayout}
                   className={isSpecial ? `special-button ${locked ? "" : "special-ready-button"}` : ""}

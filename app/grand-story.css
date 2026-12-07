@@ -1,10 +1,60 @@
 .grand-intro-caption {position:absolute;left:8%;right:8%;bottom:90px;z-index:3;padding:20px 26px;background:rgba(6,12,23,.95);border:1px solid #c2a16b;color:#fff2d8;font:clamp(16px,2vw,26px)/1.45 Georgia,serif;text-align:left;box-shadow:0 8px 36px #0009;}
-.game-shell:is(.phase-grand-complete, .phase-grand-epilogue) {width:100%;max-width:none;padding:0;min-height:100svh;background:#090e19;}
-.game-shell:is(.phase-grand-complete, .phase-grand-epilogue) > :is(.control-deck,.concept-panel,footer) {display:none;}
-.game-shell:is(.phase-grand-complete, .phase-grand-epilogue) > .game-header {position:fixed;top:0;right:0;z-index:220;width:auto;padding:6px;background:transparent;border:0;}
-.game-shell:is(.phase-grand-complete, .phase-grand-epilogue) > .game-header > :not(.audio-controls) {display:none;}
-.game-shell:is(.phase-grand-complete, .phase-grand-epilogue) .battle-frame {position:fixed;inset:0;width:100%;height:100svh;min-height:0;max-height:none;margin:0;border:0;border-radius:0;transform:none;overflow:hidden;}
-.battle-frame.phase-grand-complete > :not(.grand-ending) {display:none!important;}
+.game-shell:is(.phase-grand-complete, .phase-grand-epilogue, .phase-grand-credits) {width:100%;max-width:none;padding:0;min-height:100svh;background:#090e19;}
+.game-shell:is(.phase-grand-complete, .phase-grand-epilogue, .phase-grand-credits) > :is(.control-deck,.concept-panel,footer) {display:none;}
+.game-shell:is(.phase-grand-complete, .phase-grand-epilogue, .phase-grand-credits) > .game-header {position:fixed;top:0;right:0;z-index:220;width:auto;padding:6px;background:transparent;border:0;}
+.game-shell:is(.phase-grand-complete, .phase-grand-epilogue, .phase-grand-credits) > .game-header > :not(.audio-controls) {display:none;}
+.game-shell:is(.phase-grand-complete, .phase-grand-epilogue, .phase-grand-credits) .battle-frame {position:fixed;inset:0;width:100%;height:100svh;min-height:0;max-height:none;margin:0;border:0;border-radius:0;transform:none;overflow:hidden;}
+.battle-frame.phase-grand-complete > :not(.grand-ending),
+.battle-frame.phase-grand-credits > :not(.grand-credits) { display: none !important; }
+.grand-credits {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #080a10;
+  color: #fff2d8;
+}
+.grand-credits-media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 0;
+}
+.grand-credits-media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.grand-credits-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 1;
+}
+.grand-credits-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 5px 12px;
+}
+.grand-credits button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #ddbc79;
+  border-radius: 5px;
+  color: #fff2d8;
+  background: #312a1c;
+  font-size: 14px;
+  cursor: pointer;
+}
+.grand-credits button:focus-visible { outline: 2px solid #e6c785; outline-offset: 3px; }
 .grand-ending {position:absolute;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;gap:20px;overflow-y:auto;padding:64px 28px 28px;background:radial-gradient(ellipse at 50% 0,#34301f 0,transparent 60%),#090e19;color:#f7eedb;text-align:center;}
 .grand-ending-copy {max-width:800px;}
 .grand-ending h2 {font:clamp(28px,5vw,64px)/1.1 Georgia,serif;margin:12px 0;color:#e6c785;letter-spacing:.06em;}
