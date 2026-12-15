@@ -16387,3 +16387,57 @@ button.story-tier-card:disabled { cursor: not-allowed; }
   background-size:contain; background-position:50% 100% !important;
   animation:none !important; filter:none;
 }
+
+/* Classic poses: four 362px square cells per row. Keep combat clocks unchanged. */
+.fighter:is(.fighter-diogenes,.fighter-aristotle):is(.hit,.guard,.guard-hit,.knocked-out) .fighter-sprite,
+.fighter.fighter-plato:is(.attack-punch,.attack-kick,.attack-combo,.guard,.guard-hit) .fighter-sprite {
+  background-image: url("/game/classic-poses-v1.png");
+  background-size: 400% 300%;
+  background-repeat: no-repeat;
+  inset: auto auto 0 50%;
+  height: 89%;
+  width: auto;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+}
+.fighter.fighter-enemy:is(.fighter-diogenes,.fighter-aristotle):is(.hit,.guard,.guard-hit,.knocked-out) .fighter-sprite,
+.fighter.fighter-enemy.fighter-plato:is(.attack-punch,.attack-kick,.attack-combo,.guard,.guard-hit) .fighter-sprite {
+  transform: translateX(-50%) scaleX(-1);
+}
+.fighter-diogenes { --classic-row: 0%; }
+.fighter-aristotle { --classic-row: 100%; }
+.fighter-plato { --classic-row: 50%; }
+.fighter:is(.fighter-diogenes,.fighter-aristotle).hit .fighter-sprite {
+  animation: classic-impact 440ms steps(1,end) both;
+}
+.fighter:is(.fighter-diogenes,.fighter-aristotle,.fighter-plato):is(.guard,.guard-hit) .fighter-sprite {
+  background-position: 100% var(--classic-row) !important;
+}
+.fighter:is(.fighter-diogenes,.fighter-aristotle).knocked-out .fighter-sprite {
+  background-position: 66.666667% var(--classic-row) !important;
+}
+.fighter.fighter-plato.attack-punch .fighter-sprite { animation: classic-punch 520ms steps(1,end) both; }
+.fighter.fighter-plato.attack-kick .fighter-sprite { animation: classic-kick 620ms steps(1,end) both; }
+.fighter.fighter-plato.attack-combo .fighter-sprite { animation: classic-combo 780ms steps(1,end) both; }
+@keyframes classic-impact {
+  0% { background-position: 0% var(--classic-row); }
+  20% { background-position: 33.333333% var(--classic-row); }
+  40% { background-position: 66.666667% var(--classic-row); }
+  80% { background-position: 33.333333% var(--classic-row); }
+  100% { background-position: 100% var(--classic-row); }
+}
+@keyframes classic-punch {
+  0%, 80%, 100% { background-position: 100% 50%; }
+  40% { background-position: 0% 50%; }
+}
+@keyframes classic-kick {
+  0%, 100% { background-position: 100% 50%; }
+  20%, 80% { background-position: 33.333333% 50%; }
+  40% { background-position: 66.666667% 50%; }
+}
+@keyframes classic-combo {
+  0%, 36%, 100% { background-position: 100% 50%; }
+  18% { background-position: 0% 50%; }
+  50%, 90% { background-position: 33.333333% 50%; }
+  70% { background-position: 66.666667% 50%; }
+}
