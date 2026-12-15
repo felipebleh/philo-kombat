@@ -433,6 +433,11 @@ export const fighterThumbnailArt = (fighter: string) =>
 export const fightAssetUrls = (player: string, opponent: string, arena = (player === "felipe-cyborg" || opponent === "felipe-cyborg") ? FIGHTER_ARENAS["felipe-cyborg"] : FIGHTER_ARENAS[player], opponentArt?: string) =>
   Array.from(
     new Set([
+      ...[player, opponent].flatMap(id => {
+        if (["diogenes", "plato", "aristotle"].includes(id)) return ["/game/classic-poses-v1.png"];
+        if (["socrates", "confucius", "amenemope"].includes(id)) return ["/game/classic-poses-v2.png"];
+        return [];
+      }),
       ...(FIGHTER_ASSETS[player] ?? []),
       ...(opponentArt ? [opponentArt] : FIGHTER_ASSETS[opponent] ?? []),
       arena,
