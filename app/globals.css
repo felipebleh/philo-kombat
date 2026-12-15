@@ -16391,7 +16391,7 @@ button.story-tier-card:disabled { cursor: not-allowed; }
 /* Classic poses: four 362px square cells per row. Keep combat clocks unchanged. */
 .fighter:is(.fighter-diogenes,.fighter-aristotle):is(.hit,.guard,.guard-hit,.knocked-out) .fighter-sprite,
 .fighter.fighter-plato:is(.attack-punch,.attack-kick,.attack-combo,.guard,.guard-hit) .fighter-sprite {
-  background-image: url("/game/classic-poses-v1.png");
+  background-image: url("/game/classic-poses-v1.webp");
   background-size: 400% 300%;
   background-repeat: no-repeat;
   inset: auto auto 0 50%;
@@ -16443,7 +16443,7 @@ button.story-tier-card:disabled { cursor: not-allowed; }
 }
 
 .fighter.fighter-socrates:is(.attack-punch,.attack-kick,.attack-combo,.guard,.guard-hit) .fighter-sprite {
-  background-image: url("/game/classic-poses-v2.png");
+  background-image: url("/game/classic-poses-v2.webp");
   background-size: 400% 300%;
   height: 94%;
 }

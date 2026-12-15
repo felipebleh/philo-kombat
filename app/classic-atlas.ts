@@ -3,7 +3,7 @@ let atlas: HTMLImageElement | undefined;
 export function classicAtlas() {
   if (!atlas) {
     atlas = new Image();
-    atlas.src = "/game/classic-poses-v2.png";
+    atlas.src = "/game/classic-poses-v2.webp";
   }
   return atlas;
 }

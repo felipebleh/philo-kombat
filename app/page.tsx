@@ -7,6 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { LyceumSprite, LogicEffect } from "./lyceum";
+import { DuelEffects, HAMMER_FLOOR, HAMMER_HIT } from "./duel-effects";
 import { MobilePad } from "./mobile-pad";
 import { CombatButton } from "./combat-button";
 import "./mobile-combat.css";
@@ -192,6 +194,8 @@ const TOUCH_MOVE_LABELS: Record<MoveName, string> = {
 };
 
 const articulatedWalkDuration = (fighter: FighterId) =>
+  fighter === "plato" || fighter === "nietzsche" ? 440 :
+  fighter === "aristotle" ? 512 :
   (fighter === "felipe" || fighter === "felipe-cyborg" || fighter === "sidarta" || fighter === "confucius") ? FELIPE_WALK_DURATION :
   fighter === "agostinho" ? AUGUSTINE_WALK_DURATION :
   fighter === "descartes" ? DESCARTES_WALK_DURATION :
@@ -6755,6 +6759,7 @@ export default function Home() {
   const [dialogueReady, setDialogueReady] = useState(false);
   const [finisher, setFinisher] = useState<FighterId | null>(null);
   const [loadingProgress, setLoadingProgress] = useState(0);
+  const specialStart=useRef({player:0,enemy:0});
   const combatClock = useRef(new CombatClock());
   const inputBuffer = useRef(new InputBuffer());
   const keysPressed = useRef<Record<string, boolean>>({});
@@ -6976,6 +6981,14 @@ export default function Home() {
     (side: "player" | "enemy", action: string, duration = 520, _refreshOnRepeat = false) => {
       const setter = side === "player" ? setPlayerAction : setEnemyAction;
       const sequence = ++actionSequence.current[side];
+      if(action.startsWith("special-")) specialStart.current[side]=combatClock.current.time;
+      if(action==="special-hammer"){
+        combatClock.current.schedule(()=>{
+          if(actionSequence.current[side]!==sequence)return;
+          effectsAudio.current?.tone(64,.19,"triangle");
+          effectsAudio.current?.tone(108,.09,"sine");
+        },HAMMER_FLOOR);
+      }
       setter(action);
       combatClock.current.schedule(
         () => {
@@ -8037,7 +8050,7 @@ export default function Home() {
         );
       }
 
-      const impactDelay = selectedFighter === "deleuze" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1250 : moveName === "ideias" ? 320 : moveName === "caverna" ? 310 : 220 : selectedFighter === "foucault" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1060 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : selectedFighter === "fanon" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1450 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : selectedFighter === "paulo-freire" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1450 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : selectedFighter === "beauvoir" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1450 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : selectedFighter === "arendt" && isSpecial ? moveName === "especial" ? 900 : 760 : selectedFighter === "amenemope" ? AMENEMOPE_TIMING[moveName].impact : (selectedFighter === "felipe" || selectedFighter === "felipe-cyborg" || selectedFighter === "sidarta") ? FELIPE_TIMING[moveName].impact :
+      const impactDelay = move.action === "special-hammer" ? HAMMER_HIT : selectedFighter === "deleuze" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1250 : moveName === "ideias" ? 320 : moveName === "caverna" ? 310 : 220 : selectedFighter === "foucault" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1060 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : selectedFighter === "fanon" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1450 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : selectedFighter === "paulo-freire" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1450 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : selectedFighter === "beauvoir" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1450 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : selectedFighter === "arendt" && isSpecial ? moveName === "especial" ? 900 : 760 : selectedFighter === "amenemope" ? AMENEMOPE_TIMING[moveName].impact : (selectedFighter === "felipe" || selectedFighter === "felipe-cyborg" || selectedFighter === "sidarta") ? FELIPE_TIMING[moveName].impact :
         usesExtendedSpecialTiming(selectedFighter) &&
         moveName === "transcender"
           ? 1480
@@ -8810,7 +8823,7 @@ export default function Home() {
             : opponentFighter === "superintelligence"
               ? 640
               : 480;
-      const cpuImpactDelay = opponentFighter === "deleuze" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1250 : moveName === "ideias" ? 320 : moveName === "caverna" ? 310 : 220 : opponentFighter === "foucault" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1060 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : opponentFighter === "fanon" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1450 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : opponentFighter === "paulo-freire" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1450 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : opponentFighter === "beauvoir" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1450 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : opponentFighter === "arendt" && special ? moveName === "especial" ? 900 : 760 : opponentFighter === "amenemope" ? AMENEMOPE_TIMING[moveName].impact : (opponentFighter === "felipe" || opponentFighter === "felipe-cyborg" || opponentFighter === "sidarta") ? FELIPE_TIMING[moveName].impact : special
+      const cpuImpactDelay = move.action === "special-hammer" ? HAMMER_HIT : opponentFighter === "deleuze" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1250 : moveName === "ideias" ? 320 : moveName === "caverna" ? 310 : 220 : opponentFighter === "foucault" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1060 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : opponentFighter === "fanon" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1450 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : opponentFighter === "paulo-freire" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1450 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : opponentFighter === "beauvoir" ? moveName === "especial" ? 900 : moveName === "transcender" ? 1450 : moveName === "caverna" ? 310 : moveName === "ideias" ? 620 : 220 : opponentFighter === "arendt" && special ? moveName === "especial" ? 900 : 760 : opponentFighter === "amenemope" ? AMENEMOPE_TIMING[moveName].impact : (opponentFighter === "felipe" || opponentFighter === "felipe-cyborg" || opponentFighter === "sidarta") ? FELIPE_TIMING[moveName].impact : special
         ? usesExtendedSpecialTiming(opponentFighter) ? moveName === "transcender" ? 1480 : 1180 : moveName === "transcender" ? 780 : 640
         : moveName === "ideias" ? 620 : moveName === "caverna" ? 300 : opponentFighter === "superintelligence" ? 350 : 190;
       enemyActionLock.current = now + cpuAttackRecovery(opponentFighter, cpuActionDuration, cpuImpactDelay, special);
@@ -9463,6 +9476,11 @@ export default function Home() {
               {selectedFighter === "marcus" && <MarcusSprite />}
               {selectedFighter === "confucius" && <ConfuciusSprite action={playerAction} clock={combatClock.current} sequence={playerAction.startsWith("attack-") || playerAction.startsWith("special-") ? attackSequence.current.player : 0} />}
               {selectedFighter === "sidarta" && <SidartaSprite action={playerAction} paused={hitstop} clock={combatClock.current} sequence={playerAction.startsWith("attack-") || playerAction.startsWith("special-") ? attackSequence.current.player : 0} />}
+              {(selectedFighter === "aristotle" ||
+                selectedFighter === "plato" || selectedFighter === "nietzsche" ||
+                (selectedFighter === "locke" && (playerAction === "special-tabula-rasa" || playerAction === "special-natural-rights"))) &&
+                <LyceumSprite fighter={selectedFighter} started={playerAction.startsWith("special-") ? specialStart.current.player : undefined} action={playerAction} clock={combatClock.current}
+                  sequence={playerAction.startsWith("attack-") || playerAction.startsWith("special-") ? attackSequence.current.player : 0} />}
               {selectedFighter === "amenemope" && <AmenemopeSprite action={playerAction} paused={hitstop} clock={combatClock.current} />}
               {selectedFighter === "averroes" && <AverroesSprite action={playerAction} paused={hitstop} />}
               {selectedFighter === "thomas" && <ThomasSprite action={playerAction} paused={hitstop} />}
@@ -9570,6 +9588,11 @@ export default function Home() {
               {opponentFighter === "marcus" && <MarcusSprite />}
               {opponentFighter === "confucius" && <ConfuciusSprite action={enemyAction} clock={combatClock.current} sequence={enemyAction.startsWith("attack-") || enemyAction.startsWith("special-") ? attackSequence.current.enemy : 0} />}
               {opponentFighter === "sidarta" && <SidartaSprite action={enemyAction} paused={hitstop} clock={combatClock.current} sequence={enemyAction.startsWith("attack-") || enemyAction.startsWith("special-") ? attackSequence.current.enemy : 0} />}
+              {(opponentFighter === "aristotle" ||
+                opponentFighter === "plato" || opponentFighter === "nietzsche" ||
+                (opponentFighter === "locke" && (enemyAction === "special-tabula-rasa" || enemyAction === "special-natural-rights"))) &&
+                <LyceumSprite fighter={opponentFighter} started={enemyAction.startsWith("special-") ? specialStart.current.enemy : undefined} action={enemyAction} enemy clock={combatClock.current}
+                  sequence={enemyAction.startsWith("attack-") || enemyAction.startsWith("special-") ? attackSequence.current.enemy : 0} />}
               {opponentFighter === "amenemope" && <AmenemopeSprite action={enemyAction} paused={hitstop} clock={combatClock.current} />}
               {opponentFighter === "averroes" && <AverroesSprite action={enemyAction} paused={hitstop} />}
               {opponentFighter === "thomas" && <ThomasSprite action={enemyAction} paused={hitstop} />}
@@ -9594,83 +9617,10 @@ export default function Home() {
             <span className="fighter-shadow" />
           </div>}
 
-          {playerAction === "special-solid" && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              className="solid-projectile"
-              src="/game/solido-platonico.webp"
-              alt=""
-              aria-hidden="true"
-              style={{
-                left: `${playerPosition + 8}%`,
-                "--solid-travel": `${Math.max(22, enemyPosition - playerPosition - 8)}vw`,
-              } as CSSProperties}
-            />
-          )}
-
-          {enemyAction === "special-solid" && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              className="solid-projectile enemy-projectile"
-              src="/game/solido-platonico.webp"
-              alt=""
-              aria-hidden="true"
-              style={{
-                left: `${enemyPosition - 8}%`,
-                "--solid-travel": `-${Math.max(22, enemyPosition - playerPosition - 8)}vw`,
-              } as CSSProperties}
-            />
-          )}
-
-          {playerAction === "special-hammer" && (
-            <>
-              <div
-                className="nietzsche-target-hammer hammer-from-player"
-                aria-hidden="true"
-                style={{ left: opponentFighter === "beauvoir" && enemyAction === "knocked-out" ? `clamp(18%, ${enemyPosition}%, 82%)` : `${enemyPosition}%` }}
-              />
-              <div
-                className="hammer-shockwave player-shockwave"
-                aria-hidden="true"
-                style={{ left: opponentFighter === "beauvoir" && enemyAction === "knocked-out" ? `clamp(18%, ${enemyPosition}%, 82%)` : `${enemyPosition}%` }}
-              />
-            </>
-          )}
-
-          {enemyAction === "special-hammer" && (
-            <>
-              <div
-                className="nietzsche-target-hammer hammer-from-enemy"
-                aria-hidden="true"
-                style={{ left: selectedFighter === "beauvoir" && playerAction === "knocked-out" ? `clamp(18%, ${playerPosition}%, 82%)` : `${playerPosition}%` }}
-              />
-              <div
-                className="hammer-shockwave"
-                aria-hidden="true"
-                style={{ left: selectedFighter === "beauvoir" && playerAction === "knocked-out" ? `clamp(18%, ${playerPosition}%, 82%)` : `${playerPosition}%` }}
-              />
-            </>
-          )}
-
-          {playerAction === "special-good" && (
-            <div
-              className="good-radiance"
-              aria-hidden="true"
-              style={{ left: `${playerPosition + 4}%` }}
-            >
-              <span>☼</span>
-            </div>
-          )}
-
-          {enemyAction === "special-good" && (
-            <div
-              className="good-radiance enemy-radiance"
-              aria-hidden="true"
-              style={{ left: `${enemyPosition - 4}%` }}
-            >
-              <span>☼</span>
-            </div>
-          )}
+          {(playerAction === "special-hammer" || playerAction === "special-solid" || playerAction === "special-good") &&
+            <DuelEffects action={playerAction} clock={combatClock.current} started={specialStart.current.player} />}
+          {(enemyAction === "special-hammer" || enemyAction === "special-solid" || enemyAction === "special-good") &&
+            <DuelEffects enemy action={enemyAction} clock={combatClock.current} started={specialStart.current.enemy} />}
 
           {(playerAction === "special-overman" ||
             enemyAction === "special-overman") && (
@@ -9806,37 +9756,10 @@ export default function Home() {
             </div>
           )}
 
-          {(playerAction === "special-syllogism" ||
-            enemyAction === "special-syllogism") && (
-            <div
-              className="syllogism-strike"
-              aria-hidden="true"
-              style={{
-                left: `${
-                  playerAction === "special-syllogism"
-                    ? enemyPosition
-                    : playerPosition
-                }%`,
-              }}
-            >
-              <span className="premise premise-one">A</span>
-              <span className="premise premise-two">B</span>
-              <span className="conclusion">∴</span>
-              <i className="logic-line line-one" />
-              <i className="logic-line line-two" />
-            </div>
-          )}
-
-          {(playerAction === "special-mean" ||
-            enemyAction === "special-mean") && (
-            <div className="golden-mean" aria-hidden="true">
-              <span className="mean-extreme extreme-left" />
-              <span className="mean-extreme extreme-right" />
-              <span className="mean-center" />
-              <span className="mean-orbit orbit-one" />
-              <span className="mean-orbit orbit-two" />
-            </div>
-          )}
+          {(playerAction === "special-syllogism" || playerAction === "special-mean") &&
+            <LogicEffect action={playerAction} target={enemyPosition} clock={combatClock.current} />}
+          {(enemyAction === "special-syllogism" || enemyAction === "special-mean") &&
+            <LogicEffect enemy action={enemyAction} target={playerPosition} clock={combatClock.current} />}
 
           {(playerAction === "special-ren" ||
             enemyAction === "special-ren") && (

@@ -24,3 +24,68 @@
 .fighter-aristotle.attack-combo .fighter-sprite.aristotle-sheet {
   animation-timing-function: steps(1, end);
 }
+
+/* Use an independent drawing surface, with legacy sprites as a network fallback. */
+.fighter .fighter-sprite:has(> .lyceum-art[data-ready=yes]) {
+  background-image:none!important;animation:none!important;
+  inset:auto auto 0 50%!important;width:auto!important;
+  height:100%!important;aspect-ratio:1.8!important;
+  transform:translateX(-50%)!important;overflow:visible;
+}
+.fighter.fighter-enemy .fighter-sprite:has(> .lyceum-art[data-ready=yes]){
+ transform:translateX(-50%) scaleX(-1)!important;
+}
+.lyceum-art {display:block;width:100%;height:100%;pointer-events:none;}
+.lyceum-art:not([data-ready]) {visibility:hidden}
+.fighter.fighter-aristotle:is(.special-syllogism,.special-mean,.advance,.retreat,.attack-punch,.attack-kick,.attack-combo){
+  animation:none;
+}
+.fighter.fighter-aristotle.victory{height:100%}
+.fighter.fighter-aristotle:is(.special-syllogism,.special-mean) .fighter-aura{opacity:.28;transform:scale(1)}
+.fighter.fighter-locke:is(.special-tabula-rasa,.special-natural-rights) .fighter-sprite:has(> .lyceum-art){height:110%!important}
+.logic-effect{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:28}
+.fighter.fighter-aristotle .fighter-sprite:has(> .lyceum-art[data-ready=yes]){height:91%!important}
+.battlefield:has(.logic-effect,.lyceum-art[data-pose^="scholars"],.duel-effect,.fighter-descartes:is(.special-evil-genius,.special-cogito)) .combat-message.special {
+ top:3%;font-size:clamp(12px,1.4vw,22px);padding:3px 10px;
+ background:rgba(15,12,7,.84);
+}
+.fighter.fighter-descartes:is(.special-evil-genius,.special-cogito) .fighter-sprite.descartes-sheet {
+ background-image:url("/game/descartes-spritesheet.webp?v=2.7");
+ aspect-ratio:1; width:auto; height:111%; bottom:-6%; background-size:600% 600%;
+ inset-inline:50% auto;
+}
+.fighter.fighter-descartes.special-evil-genius .fighter-sprite.descartes-sheet{animation:descartes-demon-sprite 1450ms steps(1,end) both;}
+.fighter.fighter-descartes.special-cogito .fighter-sprite.descartes-sheet{animation:descartes-cogito-sprite 1850ms steps(1,end) both;}
+.is-mobile-layout .battlefield:has(.logic-effect,.lyceum-art[data-pose^="scholars"],.duel-effect,.fighter-descartes:is(.special-evil-genius,.special-cogito)) .combat-message.special {
+ top:10%;left:50%;white-space:nowrap;
+}
+
+/* A single square pixel scale and a single baseline from idle through recovery. */
+.battlefield .fighter:is(.fighter-plato,.fighter-nietzsche):has(.lyceum-art[data-ready=yes]) {
+  height: 92% !important;
+  bottom: 3% !important;
+}
+.battlefield .fighter:is(.fighter-plato,.fighter-nietzsche):has(.lyceum-art[data-ready=yes]):not(.jump) {
+  animation: none !important;
+  transform: translateX(-50%) !important;
+}
+.battlefield .fighter:is(.fighter-plato,.fighter-nietzsche) .fighter-sprite:has(.lyceum-art[data-ready=yes]) {
+  opacity: 1 !important;
+  background: transparent !important;
+  aspect-ratio: 1.8 !important;
+  height: 100% !important;
+  width: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  inset: auto auto 0 50% !important;
+  transform: translateX(-50%) !important;
+  animation:none !important;
+}
+.battlefield .fighter.fighter-enemy:is(.fighter-plato,.fighter-nietzsche) .fighter-sprite:has(.lyceum-art[data-ready=yes]) {
+  transform:translateX(-50%) scaleX(-1) !important;
+}
+.battlefield .fighter:is(.fighter-plato,.fighter-nietzsche):is(.special-hammer,.special-solid,.special-good) .fighter-aura {
+  opacity: .14;
+  transform:scale(1);
+}
+.duel-effect {position:absolute;inset:0;width:100%;height:100%;z-index:26;pointer-events:none}

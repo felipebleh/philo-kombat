@@ -434,8 +434,12 @@ export const fightAssetUrls = (player: string, opponent: string, arena = (player
   Array.from(
     new Set([
       ...[player, opponent].flatMap(id => {
-        if (["diogenes", "plato", "aristotle"].includes(id)) return ["/game/classic-poses-v1.png"];
-        if (["socrates", "confucius", "amenemope"].includes(id)) return ["/game/classic-poses-v2.png"];
+        if (id==="aristotle") return ["attack","impact","motion","cast","stance"].map(name=>"/game/lyceum-"+name+".webp");
+        if (id==="nietzsche") return ["/game/lyceum-hammer.webp","/game/lyceum-alpine.webp"];
+        if (id==="plato") return ["/game/lyceum-academy.webp","/game/classic-poses-v1.webp","/game/lyceum-scholars.webp"];
+        if (id==="locke") return ["/game/lyceum-scholars.webp"];
+        if (id==="diogenes") return ["/game/classic-poses-v1.webp"];
+        if (["socrates", "confucius", "amenemope"].includes(id)) return ["/game/classic-poses-v2.webp"];
         return [];
       }),
       ...(FIGHTER_ASSETS[player] ?? []),
