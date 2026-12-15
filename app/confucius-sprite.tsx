@@ -1,4 +1,5 @@
 "use client";
+import {classicAtlas, drawClassic} from "./classic-atlas";
 import {useEffect,useRef} from "react";
 import registration from "./confucius-frame-data.json";
 import {confuciusDensity,confuciusDrawRect,confuciusFrame} from "./confucius-motion";
@@ -17,14 +18,20 @@ function requestPose(index:number){
 export function ConfuciusSprite({action,clock,sequence=0}:{action:string;clock:{time:number};sequence?:number}) {
  const ref=useRef<HTMLCanvasElement>(null);
  useEffect(()=>{let disposed=false,frame=0,last=-1,lastImage:HTMLImageElement|undefined;const started=clock.time;
+  const classic = classicAtlas();
   for(let i=0;i<registration.length;i++)requestPose(i);
   loadAtlas().then(sheet=>{const node=ref.current;if(disposed||!node)return;const ctx=node.getContext("2d");if(!ctx)return;
    const draw=()=>{if(disposed)return;const box=node.getBoundingClientRect(),density=confuciusDensity(window.devicePixelRatio),w=Math.max(1,Math.round(box.width*density)),h=Math.max(1,Math.round(box.height*density));
     if(node.width!==w||node.height!==h){node.width=w;node.height=h;last=-1;}
-    const {row,column}=confuciusFrame(action,Math.max(0,clock.time-started)),index=row*6+column,hd=poses[index],image=hd??sheet;
+    const {row,column}=confuciusFrame(action,Math.max(0,clock.time-started)),index=row*6+column,hd=poses[index],image=row===4 && classic.complete && classic.naturalWidth ? classic : hd??sheet;
     if(index!==last||image!==lastImage){const art=registration[index],r=confuciusDrawRect(1800,1536,art,registration[0].height);ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);ctx.setTransform(w/1800,0,0,h/1536,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.filter="contrast(1.14) saturate(1.08)";
-     if(hd)ctx.drawImage(hd,r.x,r.y,r.width,r.height);else ctx.drawImage(sheet,art.x,art.y,art.width,art.height,r.x,r.y,r.width,r.height);
-     node.dataset.ready="true";node.dataset.pose=`${row}:${column}`;node.dataset.texture=hd?"hd":"atlas";last=index;lastImage=image;
+     if(image===classic){
+       const pose = action==="guard" || action==="guard-hit" ? 3 :
+         action==="knocked-out" ? 2 : [0,1,2,2,1,3][column];
+       ctx.filter="none";
+       drawClassic(ctx,classic,1,pose,1800,1536,.975,.5);
+     }else if(hd)ctx.drawImage(hd,r.x,r.y,r.width,r.height);else ctx.drawImage(sheet,art.x,art.y,art.width,art.height,r.x,r.y,r.width,r.height);
+     node.dataset.ready="true";node.dataset.pose=`${row}:${column}`;node.dataset.texture=image===classic?"classic":hd?"hd":"atlas";last=index;lastImage=image;
     }frame=requestAnimationFrame(draw);
    };frame=requestAnimationFrame(draw);
   }).catch(()=>{if(ref.current)ref.current.dataset.error="true";});return()=>{disposed=true;cancelAnimationFrame(frame);};

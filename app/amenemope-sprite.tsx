@@ -1,4 +1,5 @@
 "use client";
+import {classicAtlas, drawClassic} from "./classic-atlas";
 import { useEffect, useRef } from "react";
 import { amenemopeFrame, isolateSilhouette, sheetFrameRect } from "./sprite-frames";
 
@@ -73,6 +74,8 @@ export function AmenemopeSprite({ action, paused = false, clock }: { action: str
   useEffect(() => {
     let disposed = false, frame = 0, previous = 0, elapsed = 0, last = -1, lastBlend = -1;
     const started = clock?.time ?? 0;
+    const classic = classicAtlas();
+    let usedClassic = false;
     loadFrames().then(art => {
       if (disposed || !ref.current) return;
       const canvas = ref.current, ctx = canvas.getContext("2d");
@@ -92,10 +95,18 @@ export function AmenemopeSprite({ action, paused = false, clock }: { action: str
         const { row, column } = amenemopeFrame(action, elapsed), index = row * 6 + column;
         // Short pose blend softens startup while retaining every actual source frame.
         const blend=hadPrevious?Math.min(1,elapsed/45):1;
-        if(last!==index || lastBlend!==blend){
+        const pose = action==="guard" || action==="guard-hit" ? 0 :
+          row===2 ? [-1,-1,1,1,-1,-1][column] :
+          row===3 ? [-1,2,3,3,2,-1][column] : -1;
+        const ready = pose>=0 && classic.complete && classic.naturalWidth>0;
+        if(last!==index || lastBlend!==blend || ready!==usedClassic){
+          usedClassic=ready;
           ctx.clearRect(0,0,canvas.width,canvas.height);
           if(blend<1){ctx.globalAlpha=1-blend;ctx.drawImage(previousArt,0,0);}
-          ctx.globalAlpha=blend;ctx.drawImage(hiDpiFrame(art,index,density),0,0);ctx.globalAlpha=1;
+          ctx.globalAlpha=blend;
+          if(ready) drawClassic(ctx,classic,2,pose,canvas.width,canvas.height,.885,[.46,.39,.4,.26][pose]);
+          else ctx.drawImage(hiDpiFrame(art,index,density),0,0);
+          ctx.globalAlpha=1;
           last=index;lastBlend=blend;
         }
         canvas.dataset.ready = "true";
